@@ -1,0 +1,29 @@
+# Repository guide
+
+## Product and API
+
+Enterprise Architecture Rules uses `io.github.danielemasone:enterprise-architecture-rules:0.1.0-SNAPSHOT` and the Java package `io.github.danielemasone.archrules`. Keep a single producer Maven module and a standard Apache-2.0 library JAR. The intended public repository is `DanieleMasone/enterprise-architecture-rules` on `main`. Maven Central and GitHub Pages are planned delivery channels.
+
+Return `ArchRule` from policy factories and use supported ArchUnit APIs. Keep configuration immutable, evaluation stateless, and implementation types private or package-private. Keep the public API compact and document factory behavior and validation in Javadoc. The [architecture decision](docs/adr/0002-enterprise-architecture-policies.md) records the package structure and delegation choices.
+
+## Build and dependencies
+
+- Use `./mvnw -B -ntp clean verify` on JDK 21. Keep the producer at `--release 21` when testing on an approved JDK 25. Claim only the combinations actually verified.
+- Keep ArchUnit core as the sole direct production dependency and JUnit and test engines at test scope. Keep application frameworks, runtime infrastructure, custom bytecode and graph engines, and logging implementations outside the library.
+- Review dependencies and tooling manually. Exclude update bots, recurring checks, and automated dependency PRs.
+- Keep generated files, reports, and fixture builds under `target/`. Preserve ignore exceptions for Java packages named `target`. Keep IDE and AI-tool state local.
+
+## Architecture and tests
+
+- Use native package matching and direct dependency semantics. Validate every required selector over ordinary classes in the supplied import. Keep matching descriptors in dependency evaluation and keep the native package-annotation regression.
+- Check scoped layer and module ownership explicitly. Report stale selectors, ambiguous ownership, and dependency violations with actionable messages and native dependency descriptions.
+- Use synthetic positive and negative fixtures with explicit class-import assertions. Preserve native ArchUnit controls and verify the assembled JAR by Maven coordinates across the packaged consumer reactor. Keep Jupiter, `@ArchTest`, composition, repeated evaluation, and empty and partial import coverage.
+- Review JaCoCo line and branch gaps for observable risks. Keep the English README, User Guide, and public Javadoc synchronized with behavioral changes. Preserve historical pilot evidence in the ADRs.
+
+## Confidentiality and release
+
+- Use public sources and synthetic code only. Preserve existing Java, Maven, network, Git, and IDE configuration. Keep internal URLs, credentials, signing material, private settings, and workstation metadata out of source, reports, and artifacts.
+- Capture Maven output before reporting it. Expose sanitized summaries. Inspect the Wrapper URL and checksum, all project POMs, and the assembled artifact. Keep verification installs in the isolated consumer repository under `target/`.
+- Keep Actions pinned to verified upstream SHAs. Run the Wrapper once per Java matrix lane and assemble Pages from the Java 21 lane. CodeQL Advanced Setup covers Java and Actions without a second test build.
+- Use Python 3.11 or later for the documented Pages build. Maintain the Markdown guide, the single landing template, and shared site assets. Keep generated Pages, Javadoc, and coverage out of Git.
+- Follow the [release process](docs/release.md). Keep signing and Portal credentials in the protected release environment. Inspect the exact offline bundle before any authorized submission. The initial release requires manual publication in the Portal.

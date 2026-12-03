@@ -1,0 +1,52 @@
+<section class="hero">
+  <div class="shell hero-grid">
+    <div class="hero-copy">
+      <h1>Enforce Java architecture boundaries</h1>
+      <p>Define how packages, layers, and modules may depend on one another. Run the policies in JUnit or ArchUnit tests against the Java bytecode your application builds.</p>
+      <div class="hero-actions">
+        <a class="button" href="#quick-start">Quick start</a>
+        <a class="button secondary" href="guide/">Read the User Guide</a>
+      </div>
+      <p class="requirements">Java 21 <span aria-hidden="true">·</span> ArchUnit 1.5.1 <span aria-hidden="true">·</span> Apache-2.0</p>
+    </div>
+    <div class="install" id="installation">
+      <h2>Maven dependency</h2>
+      $install
+      <p>Version 0.1.0 is planned for Maven Central. Use test scope after publication.</p>
+      <a href="https://central.sonatype.com/artifact/io.github.danielemasone/enterprise-architecture-rules">Maven Central coordinates (planned)</a>
+    </div>
+  </div>
+</section>
+<section class="shell section" aria-labelledby="policies">
+  <h2 id="policies">Architecture policies</h2>
+  <dl class="policy-grid">
+    <div><dt>Package presence</dt><dd>Fail when an expected package disappears or falls outside the import.</dd></div>
+    <div><dt>Direct dependencies</dt><dd>Forbid specific package edges or allow only approved internal dependencies.</dd></div>
+    <div><dt>Layer directions</dt><dd>Assign packages to named layers and check which directions are permitted.</dd></div>
+    <div><dt>Module boundaries</dt><dd>Protect internal packages and restrict cross-module calls to declared APIs.</dd></div>
+    <div><dt>Domain independence</dt><dd>Keep selected application, infrastructure, and framework dependencies out of the domain.</dd></div>
+    <div><dt>Cycles</dt><dd>Find directed cycles between package slices or named modules with ArchUnit.</dd></div>
+  </dl>
+</section>
+<section class="example-band" aria-labelledby="quick-start">
+  <div class="shell example-grid">
+    <div>
+      <h2 id="quick-start">Quick start</h2>
+      <p>Import the application classes and check one boundary. This test requires both packages and catches direct dependencies from application code to the HTTP adapter.</p>
+      <a href="examples/">Explore consumer examples</a>
+    </div>
+    <div class="example-code">$quickstart</div>
+  </div>
+</section>
+<section class="shell section evidence" aria-labelledby="reference">
+  <h2 id="reference">Reference and verification</h2>
+  <div class="reference-grid">
+    <a href="javadoc/"><strong>Public API</strong><span>Factories, selectors, and configuration types</span></a>
+    <a href="coverage/"><strong>JaCoCo report</strong><span>$line line coverage · $branch branch coverage</span></a>
+    <a href="release/"><strong>Release process</strong><span>Versioning, verification, and publishing</span></a>
+  </div>
+  <div class="build">
+    <h3 id="local-verification">Local verification</h3>
+    $build
+  </div>
+</section>

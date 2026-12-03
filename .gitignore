@@ -1,0 +1,79 @@
+# Maven
+target/
+!**/src/main/**/target/
+!**/src/test/**/target/
+/.cache/
+.kotlin
+pom.xml.tag
+pom.xml.branch
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+release.properties
+
+### IntelliJ IDEA ###
+/.idea/
+*.iws
+*.iml
+*.ipr
+
+### Eclipse ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+### VS Code ###
+.vscode/
+
+### Mac OS ###
+.DS_Store
+Thumbs.db
+
+# Local configuration and secrets
+/.m2/
+/.aws/
+/.secrets/
+/settings.xml
+.env
+.env.*
+!.env.example
+*.log
+*.gpg
+*.p12
+*.pfx
+*.jks
+*.key
+*.pem
+
+# Local AI tooling
+.claude/
+.codex/
+.agents/
+
+# Local tools and temporary files
+.venv/
+__pycache__/
+*.pyc
+*.tmp
+*.swp
+*.bak
+*.orig
+*.crt
+*.cer
+*.der
+*.p7b
+settings-security.xml

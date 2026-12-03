@@ -1,0 +1,99 @@
+name: Maven Central release review
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Stable version from the approved release tag (for example 0.1.0)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: maven-central-release
+  cancel-in-progress: false
+
+jobs:
+  verify-tag:
+    if: github.repository == 'DanieleMasone/enterprise-architecture-rules' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    outputs:
+      commit: ${{ steps.tag.outputs.commit }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify tag, version, branch history, and Central availability
+        id: tag
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          python3 scripts/release.py tag "$RELEASE_VERSION"
+          python3 scripts/release.py available "$RELEASE_VERSION"
+      - name: Check out the verified tag
+        env:
+          RELEASE_COMMIT: ${{ steps.tag.outputs.commit }}
+        run: git switch --detach "$RELEASE_COMMIT"
+      - run: python3 scripts/audit.py source
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '25'
+          overwrite-settings: false
+      - run: python3 scripts/build.py verify
+      - run: python3 scripts/audit.py artifacts
+
+  submit:
+    needs: verify-tag
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: maven-central
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.verify-tag.outputs.commit }}
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          overwrite-settings: false
+      - name: Import the expected signing key
+        env:
+          GNUPGHOME: ${{ runner.temp }}/ear-signing
+          GPG_SIGNING_FINGERPRINT: ${{ vars.GPG_SIGNING_FINGERPRINT }}
+          RELEASE_GPG_PRIVATE_KEY: ${{ secrets.RELEASE_GPG_PRIVATE_KEY }}
+        run: python3 scripts/release.py import-key
+      - name: Verify on Java 21, sign and assemble the offline bundle
+        env:
+          GNUPGHOME: ${{ runner.temp }}/ear-signing
+          GPG_SIGNING_FINGERPRINT: ${{ vars.GPG_SIGNING_FINGERPRINT }}
+          MAVEN_GPG_PASSPHRASE: ${{ secrets.MAVEN_GPG_PASSPHRASE }}
+        run: python3 scripts/build.py bundle
+      - name: Inspect the exact signed bundle
+        id: inspection
+        env:
+          GNUPGHOME: ${{ runner.temp }}/ear-signing
+          GPG_SIGNING_FINGERPRINT: ${{ vars.GPG_SIGNING_FINGERPRINT }}
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: python3 scripts/release.py inspect "$RELEASE_VERSION"
+      - name: Submit the inspected bundle for manual Portal publication
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+          APPROVED_BUNDLE_SHA256: ${{ steps.inspection.outputs.sha256 }}
+          CENTRAL_TOKEN_USERNAME: ${{ secrets.CENTRAL_TOKEN_USERNAME }}
+          CENTRAL_TOKEN_PASSWORD: ${{ secrets.CENTRAL_TOKEN_PASSWORD }}
+        run: python3 scripts/release.py upload "$RELEASE_VERSION"
+      - name: Remove the job-scoped keyring
+        if: always()
+        env:
+          GNUPGHOME: ${{ runner.temp }}/ear-signing
+        run: |
+          if [ -d "$GNUPGHOME" ]; then
+            gpgconf --kill gpg-agent || true
+            rm -rf -- "$GNUPGHOME"
+          fi
