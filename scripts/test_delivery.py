@@ -11,6 +11,7 @@ import unittest
 import urllib.error
 import warnings
 import zipfile
+from contextlib import redirect_stderr
 from pathlib import Path
 from unittest.mock import Mock, patch
 
@@ -119,14 +120,83 @@ class JavadocArchiveTest(unittest.TestCase):
 
 
 class BuildTest(unittest.TestCase):
-    def test_classifies_wrapper_network_failure_without_printing_resolver_output(self):
+    def failure_message(self, output, *, returncode=1, bundle=False):
+        summary = io.StringIO()
+        with (
+            patch.object(build.subprocess, "run", return_value=Mock(returncode=returncode, stdout=output)),
+            patch.object(build, "version", return_value="0.1.0"),
+            redirect_stderr(summary),
+            self.assertRaises(SystemExit) as failure,
+        ):
+            build.verify_maven(bundle=bundle)
+        self.assertEqual(failure.exception.code, returncode)
+        return summary.getvalue()
+
+    def test_classifies_wrapper_network_failure_and_preserves_exit_code(self):
         synthetic = b"https://" + b"synthetic." + b"internal/dist.zip"
-        with patch.object(build.subprocess, "run", return_value=Mock(
-            returncode=1, stdout=b"curl: Failed to fetch " + synthetic,
-        )), self.assertRaises(SystemExit) as failure:
-            build.verify_maven(bundle=False)
-        self.assertIn("Maven Wrapper download", str(failure.exception))
-        self.assertNotIn(synthetic.decode(), str(failure.exception))
+        message = self.failure_message(b"curl: (6) Could not resolve host\ncurl: Failed to fetch " + synthetic,
+                                       returncode=6)
+        self.assertIn("Maven Wrapper download", message)
+        self.assertIn("DNS lookup failure", message)
+        self.assertNotIn(synthetic.decode(), message)
+
+    def test_reports_a_packaged_consumer_resolution_failure_without_parent_exec_noise(self):
+        private_url = b"https://" + b"synthetic." + b"internal/repository"
+        message = self.failure_message(
+            b"\x1b[31m[ERROR]\x1b[m Failed to execute goal on project architecture-tests: "
+            b"Could not resolve dependencies for project example:architecture-tests:jar:1.0.0\n"
+            b"[ERROR] Could not transfer artifact org.junit.platform:junit-platform-engine:jar:6.1.3 "
+            b"from/to synthetic-mirror (" + private_url + b"): status code: 429, reason phrase: synthetic token\n"
+            b"[ERROR] Failed to execute goal org.codehaus.mojo:exec-maven-plugin:3.8.0:exec "
+            b"(verify-packaged-consumer) on project enterprise-architecture-rules: Process exited with an error"
+        )
+        for field in ("Packaged consumer", "dependency download or resolution", "HTTP 429",
+                      "org.junit.platform:junit-platform-engine:6.1.3"):
+            self.assertIn(field, message)
+        for private in (private_url.decode(), "synthetic-mirror", "synthetic token", "example:architecture-tests",
+                        "Failed goal org.codehaus.mojo:exec-maven-plugin"):
+            self.assertNotIn(private, message)
+
+    def test_reports_a_known_failed_producer_goal_and_hides_compiler_source(self):
+        private_path = b"/" + b"Users/" + b"sample/project/Example.java"
+        message = self.failure_message(
+            b"[ERROR] COMPILATION ERROR :\n[ERROR] " + private_path + b":[8,1] synthetic compiler text HTTP 503\n"
+            b"[ERROR] Failed to execute goal org.apache.maven.plugins:maven-compiler-plugin:3.16.0:compile "
+            b"(default-compile) on project enterprise-architecture-rules: Compilation failure"
+        )
+        self.assertIn("Producer", message)
+        self.assertIn("compilation", message)
+        self.assertIn("Failed goal org.apache.maven.plugins:maven-compiler-plugin:3.16.0:compile", message)
+        for private in (private_path.decode(), "synthetic compiler text", "HTTP 503"):
+            self.assertNotIn(private, message)
+
+    def test_bounds_public_coordinates_and_ignores_unknown_names_and_versions(self):
+        message = self.failure_message(
+            b"[ERROR] Plugin org.apache.maven.plugins:maven-resources-plugin:3.5.0 or one of its dependencies "
+            b"could not be resolved: Could not find artifact com.tngtech.archunit:archunit:jar:1.5.1\n"
+            b"[ERROR] Could not find artifact org.junit.jupiter:junit-jupiter:jar:6.1.3\n"
+            b"[ERROR] Could not find artifact org.opentest4j:opentest4j:jar:1.3.0\n"
+            b"[ERROR] Could not find artifact com.tngtech.archunit:archunit:jar:1.5.2-private-version\n"
+            b"[ERROR] Could not find artifact org.junit.jupiter:synthetic-private:jar:1.2.3\n"
+            b"[ERROR] Failed to execute goal org.example:synthetic-plugin:3.0.0:private-goal "
+            b"(local-lifecycle) on project enterprise-architecture-rules: failed"
+        )
+        for coordinate in ("org.apache.maven.plugins:maven-resources-plugin:3.5.0",
+                           "com.tngtech.archunit:archunit:1.5.1", "org.junit.jupiter:junit-jupiter:6.1.3"):
+            self.assertIn(coordinate, message)
+        for omitted in ("org.opentest4j:opentest4j", "1.5.2", "synthetic-private", "synthetic-plugin", "private-goal"):
+            self.assertNotIn(omitted, message)
+
+    def test_release_failure_keeps_categories_only(self):
+        message = self.failure_message(
+            b"[ERROR] gpg: signing failed: synthetic signing details\n"
+            b"[ERROR] Could not transfer artifact com.tngtech.archunit:archunit:jar:1.5.1: status code: 503\n",
+            bundle=True,
+        )
+        self.assertIn("Maven release bundle verification failed", message)
+        self.assertIn("signing", message)
+        for omitted in ("synthetic signing details", "com.tngtech.archunit", "HTTP 503"):
+            self.assertNotIn(omitted, message)
 
     def test_uses_separate_verified_test_counts_and_rejects_skips(self):
         with tempfile.TemporaryDirectory() as temporary:

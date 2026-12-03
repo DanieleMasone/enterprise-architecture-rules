@@ -12,7 +12,7 @@ Enterprise Architecture Rules provides reusable package policies for Java archit
 ## Live documentation
 
 - [Project overview](https://danielemasone.github.io/enterprise-architecture-rules/)
-- [User Guide](https://danielemasone.github.io/enterprise-architecture-rules/user-guide/)
+- [User Guide](https://danielemasone.github.io/enterprise-architecture-rules/guide/)
 - [Consumer examples](https://danielemasone.github.io/enterprise-architecture-rules/examples/)
 - [Javadoc](https://danielemasone.github.io/enterprise-architecture-rules/javadoc/)
 - [JaCoCo coverage](https://danielemasone.github.io/enterprise-architecture-rules/coverage/)

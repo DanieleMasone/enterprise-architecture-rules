@@ -18,6 +18,110 @@ REPORTS = (
 ANNOTATION_SUITES = {"example.verify.AnnotatedBoundaryTest", "example.verify.AnnotatedPoliciesTest"}
 COUNT_KEYS = ("tests", "failures", "errors", "skipped")
 
+# Treat the Maven log as untrusted. Emit known public names and bounded numeric fields only.
+MAVEN_VERSION = rb"[0-9]{1,4}(?:\.[0-9]{1,4}){1,3}(?:-(?:(?:M|RC)[0-9]{1,3}|SNAPSHOT))?"
+MAVEN_GA = rb"[A-Za-z0-9_.-]{1,80}:[A-Za-z0-9_.-]{1,80}"
+MAVEN_FAILURE = re.compile(
+    rb"^\[ERROR\] Failed to execute goal(?: (" + MAVEN_GA + rb"):(" + MAVEN_VERSION
+    + rb"):([A-Za-z-]{1,25}) \(([A-Za-z0-9_-]{1,48})\))? on project "
+    rb"(enterprise-architecture-rules(?:-consumer)?|architecture-tests|catalog):", re.M,
+)
+MAVEN_COORDINATE = re.compile(
+    rb"(?<![\w.:@/\\-])(" + MAVEN_GA + rb"):(?:(?:jar|pom):)?(" + MAVEN_VERSION + rb")(?=$|[\s,;)\]])",
+)
+PRODUCER_PROJECT = ARTIFACT.encode("ascii")
+CONSUMER_EXECUTION = b"verify-packaged-consumer"
+EXEC_PLUGIN = b"org.codehaus.mojo:exec-maven-plugin"
+PUBLIC_PLUGIN_GOALS = {
+    b"org.apache.maven.plugins:maven-clean-plugin": {b"clean"},
+    b"org.apache.maven.plugins:maven-compiler-plugin": {b"compile", b"testCompile"},
+    b"org.apache.maven.plugins:maven-install-plugin": {b"install-file"},
+    b"org.apache.maven.plugins:maven-jar-plugin": {b"jar"},
+    b"org.apache.maven.plugins:maven-javadoc-plugin": {b"jar"},
+    b"org.apache.maven.plugins:maven-resources-plugin": {b"resources", b"testResources", b"copy-resources"},
+    b"org.apache.maven.plugins:maven-source-plugin": {b"jar-no-fork"},
+    b"org.apache.maven.plugins:maven-surefire-plugin": {b"test"},
+    EXEC_PLUGIN: {b"exec"},
+    b"org.jacoco:jacoco-maven-plugin": {b"prepare-agent", b"report"},
+}
+PUBLIC_DEPENDENCIES = frozenset({
+    b"com.tngtech.archunit:archunit", b"com.tngtech.archunit:archunit-junit6",
+    b"com.tngtech.archunit:archunit-junit6-api", b"com.tngtech.archunit:archunit-junit6-engine",
+    b"org.apiguardian:apiguardian-api", b"org.opentest4j:opentest4j", b"org.slf4j:slf4j-api",
+    b"org.junit.jupiter:junit-jupiter", b"org.junit.jupiter:junit-jupiter-api",
+    b"org.junit.jupiter:junit-jupiter-engine", b"org.junit.jupiter:junit-jupiter-params",
+    b"org.junit.platform:junit-platform-commons", b"org.junit.platform:junit-platform-engine",
+    b"org.junit.platform:junit-platform-launcher",
+})
+
+
+def maven_failure_details(output, resolution):
+    lines = [line for line in output.splitlines() if line.startswith(b"[ERROR]") and len(line) <= 8192]
+    errors = b"\n".join(lines[-80:])
+    failed_goals = MAVEN_FAILURE.findall(errors)
+    details = []
+    if failed_goals:
+        plugin, plugin_version, goal, execution, project = failed_goals[-1]
+        consumer_gate = (plugin, goal, execution) == (EXEC_PLUGIN, b"exec", CONSUMER_EXECUTION)
+        if consumer_gate:
+            # Maven reports the parent exec failure after the child has reported its own failure.
+            plugin, plugin_version, goal, execution, project = next(
+                (failure for failure in reversed(failed_goals[:-1]) if failure[-1] != PRODUCER_PROJECT),
+                failed_goals[-1],
+            )
+        consumer = project != PRODUCER_PROJECT or consumer_gate
+        details.append("Packaged consumer" if consumer else "Producer")
+        if goal in PUBLIC_PLUGIN_GOALS.get(plugin, ()):
+            details.append(f"Failed goal {plugin.decode()}:{plugin_version.decode()}:{goal.decode()}")
+
+    if not resolution:
+        return details
+
+    coordinates = dict.fromkeys(
+        f"{name.decode()}:{candidate_version.decode()}"
+        for name, candidate_version in MAVEN_COORDINATE.findall(errors)
+        if name in PUBLIC_DEPENDENCIES or name in PUBLIC_PLUGIN_GOALS
+    )
+    if coordinates:
+        details.append("Public coordinates " + ", ".join(list(coordinates)[:3]))
+    statuses = dict.fromkeys(re.findall(rb"\b(?:status code\s*[:=]?\s*|HTTP\s+)([45][0-9]{2})\b", errors, re.I))
+    details.extend(f"HTTP {status.decode()}" for status in list(statuses)[:2])
+    network = {
+        "DNS lookup failure": rb"UnknownHostException|Could not resolve host|failure in name resolution|Name or service not known",
+        "Network timeout": rb"SocketTimeoutException|(?:connect|connection|read) timed out",
+        "Connection interrupted": rb"Connection refused|Connection reset|No route to host",
+        "TLS verification or handshake failure": rb"SSLHandshakeException|PKIX path building failed|certificate verify failed",
+        "Cached resolution failure": rb"failure was cached in the local repository|resolution is not reattempted",
+        "Maven offline mode": rb"in offline mode",
+    }
+    details.extend(label for label, pattern in network.items() if re.search(pattern, output, re.I))
+    return details
+
+
+def report_maven_failure(result, bundle):
+    output = re.sub(rb"\x1b\[[0-9;]*m", b"", result.stdout)
+    reasons = {
+        "Java setup": rb"(?:not defined correctly|does not exist in PATH).*mvnw cannot run",
+        "Maven Wrapper download": rb"(?:wget|curl): Failed to fetch|Failed to compile Downloader\.java",
+        "Maven Wrapper checksum": rb"Failed to validate Maven distribution SHA-256",
+        "dependency download or resolution": rb"Could not (?:transfer|resolve|collect dependencies|find artifact)"
+                                                rb"|UnknownHostException|Failed to download|Non-resolvable parent POM"
+                                                rb"|PluginResolutionException|DependencyResolutionException",
+        "compilation": rb"COMPILATION ERROR",
+        "test execution": rb"There are test (?:failures|errors)|Tests run: .*?(?:Failures|Errors): [1-9]",
+        "Javadoc": rb"Error while generating Javadoc",
+        "signing": rb"gpg: signing failed|GPG execution failed",
+    }
+    categories = [key for key, pattern in reasons.items() if re.search(pattern, output)]
+    summary = ", ".join(categories) or "unclassified failure"
+    step = "release bundle verification" if bundle else "clean verify"
+    print(f"Maven {step} failed (exit {result.returncode}, {summary}).", file=sys.stderr)
+    if not bundle and "signing" not in categories:
+        resolution = "dependency download or resolution" in categories or "Maven Wrapper download" in categories
+        for detail in maven_failure_details(output, resolution):
+            print(f"  {detail}", file=sys.stderr)
+    print("Run the matching Wrapper command in a private terminal for full diagnostics.", file=sys.stderr)
+
 
 def verified_test_counts():
     verified = {}
@@ -54,23 +158,8 @@ def verify_maven(bundle):
         command += ["clean", "verify"]
     result = subprocess.run(command, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=False)
     if result.returncode:
-        # Keep raw output in memory. Report only predetermined diagnostic categories.
-        output = result.stdout
-        reasons = {
-            "Java setup": rb"(?:not defined correctly|does not exist in PATH).*mvnw cannot run",
-            "Maven Wrapper download": rb"(?:wget|curl): Failed to fetch|Failed to compile Downloader\.java",
-            "Maven Wrapper checksum": rb"Failed to validate Maven distribution SHA-256",
-            "dependency download or resolution": rb"Could not (?:transfer|resolve|find artifact)|UnknownHostException|Failed to download",
-            "compilation": rb"COMPILATION ERROR",
-            "test execution": rb"There are test (?:failures|errors)|Tests run: .*Failures: [1-9]",
-            "Javadoc": rb"Error while generating Javadoc",
-            "signing": rb"gpg: signing failed|GPG execution failed",
-        }
-        categories = [key for key, pattern in reasons.items() if re.search(pattern, output)]
-        summary = ", ".join(categories) or "unclassified failure"
-        step = "release bundle verification" if bundle else "clean verify"
-        sys.exit(f"Maven {step} failed (exit {result.returncode}, {summary}). "
-                 "Run the matching Wrapper command in a private terminal for full diagnostics.")
+        report_maven_failure(result, bundle)
+        sys.exit(result.returncode if result.returncode > 0 else 128 - result.returncode)
     verify_reports()
     if bundle and not BUNDLE.is_file():
         sys.exit("The Central plugin did not produce the expected offline bundle.")
