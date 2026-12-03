@@ -6,7 +6,7 @@ Use the public repository's private vulnerability reporting form once the featur
 
 ## Supported versions
 
-The library is in pre-release development. The planned first supported Maven Central version is 0.1.0. The maintainer reviews reports against the current development branch and will document supported release lines here after publication.
+Version `0.1.0` is prepared as the first supported release. Maven Central publication is pending. Until publication, the maintainer reviews reports against the current development branch.
 
 ## Release integrity
 

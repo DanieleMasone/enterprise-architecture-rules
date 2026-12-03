@@ -10,7 +10,7 @@ Use Enterprise Architecture Rules to check which Java packages must exist and ho
 
 ## Installation
 
-The first Maven Central release is planned as `0.1.0`. Use the test-scope coordinates once it is available. For local evaluation, run `./mvnw -B -ntp clean verify` from this repository. Maven stages the snapshot POM and JAR in `target/consumer-repository` and uses them in the [packaged consumer](consumer-examples.md). [Maven coordinates](../README.md#installation)
+Version `0.1.0` is prepared for Maven Central publication. Use the test-scope coordinates once it is available. For local evaluation, run `./mvnw -B -ntp clean verify` from this repository. Maven stages the candidate POM and JAR in `target/consumer-repository` and uses them in the [packaged consumer](consumer-examples.md). [Maven coordinates](../README.md#installation)
 
 ## Getting started
 
