@@ -3,6 +3,8 @@
 import argparse
 import base64
 import hashlib
+import http.client
+import json
 import os
 import re
 import subprocess
@@ -190,16 +192,16 @@ def request(path, authorization, body=None, content_type=None, expected_status=2
         with HTTP.open(urllib.request.Request(CENTRAL + path, data=body, headers=headers, method="POST"),
                        timeout=30) as response:
             require(response.status == expected_status, f"Unexpected Portal response (HTTP {response.status}).")
-            return response.read(64 * 1024)
+            data = response.read(64 * 1024 + 1)
+            require(len(data) <= 64 * 1024, "Portal response exceeded the size limit. Check the Portal.")
+            return data
     except urllib.error.HTTPError as error:
         raise AuditError(f"Central Portal returned HTTP {error.code}.") from None
-    except (OSError, urllib.error.URLError):
+    except (OSError, http.client.HTTPException):
         raise AuditError("Central Portal request failed. Check the Portal before retrying an upload.") from None
 
 
 def upload(release):
-    import json
-
     data = read_bundle()
     expected = os.environ.get("APPROVED_BUNDLE_SHA256", "")
     require(re.fullmatch(r"[a-f0-9]{64}", expected) and checksum(data, "sha256") == expected,
@@ -225,8 +227,8 @@ def upload(release):
     print(f"Central deployment {identifier}: uploaded for manual review.", flush=True)
     for _ in range(30):
         result = json.loads(request(f"/status?id={identifier}", authorization))
-        status = result.get("deploymentState")
-        require(status in {"PENDING", "VALIDATING", "VALIDATED", "FAILED"},
+        status = result.get("deploymentState") if isinstance(result, dict) else None
+        require(isinstance(status, str) and status in {"PENDING", "VALIDATING", "VALIDATED", "FAILED"},
                 "Unexpected Central deployment status. Check the Portal.")
         if status in {"VALIDATED", "FAILED"}:
             print(f"Central deployment {identifier}: {status}.")

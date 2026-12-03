@@ -2,7 +2,7 @@
 
 Enterprise Architecture Rules provides reusable package policies for Java architecture tests. It checks that selected packages exist in the supplied ArchUnit import and enforces how layers, modules, and domain code depend on one another. It works with layered services, clean and hexagonal architectures, modular monoliths, microservices, and legacy applications with mixed package conventions.
 
-**Development status** · `io.github.danielemasone:enterprise-architecture-rules:0.1.0-SNAPSHOT` · Apache-2.0. The first release is planned as `0.1.0` on Maven Central, with source on `DanieleMasone/enterprise-architecture-rules` and documentation on GitHub Pages. Publication is pending. See the [release preparation](docs/release.md).
+**Development status** · `io.github.danielemasone:enterprise-architecture-rules:0.1.0-SNAPSHOT` · Apache-2.0. The source is public on GitHub. GitHub Pages deployment and the first Maven Central release, `0.1.0`, are pending. [Source repository](https://github.com/DanieleMasone/enterprise-architecture-rules) · [Release preparation](docs/release.md)
 
 ## Installation
 
@@ -61,7 +61,7 @@ Rules return `ArchRule` and work with `check`, `evaluate`, `as`, `because`, `Com
 
 ## Compatibility and scope
 
-The producer targets Java 21 and uses ArchUnit 1.5.1. Java 25 is a compatibility target and remains unverified. The packaged consumer automatically compiles its application bytecode for Java 25 on JDK 25 while the library stays at `--release 21`.
+The producer targets Java 21 and uses ArchUnit 1.5.1. The initial GitHub Actions run passed Maven verification on Temurin 21.0.13 and 25.0.5. On JDK 25, the packaged consumer compiled its application classes at release 25 while the library stayed at `--release 21`. The subsequent Javadoc audit failed in both jobs. Full hosted delivery verification is pending. [Initial CI run](https://github.com/DanieleMasone/enterprise-architecture-rules/actions/runs/47119865338)
 
 Presence requires an ordinary class in the explicit import. Package descriptors can still contribute real dependencies. A package selector can match the wrong existing type, and excluded classes remove evidence. These rules analyze static bytecode dependencies. They cannot infer runtime injection, reflective references by name, or message routing. See the [import and matching guidance](docs/user-guide.md#imports-and-package-selectors).
 
@@ -73,16 +73,17 @@ Run the Maven Wrapper on JDK 21.
 ./mvnw -B -ntp clean verify
 ```
 
-The Wrapper pins Maven 3.10.2. The build verifies the assembled JAR through a two-module Maven consumer and creates sources and public Javadoc JARs. JaCoCo reports are written under `target/site/jacoco/`.
+The Wrapper pins Maven 3.10.2. The build verifies the assembled JAR through a two-module Maven consumer and creates sources and public Javadoc JARs. JaCoCo reports are written under `target/site/jacoco/`. Use `python3 scripts/build.py verify` with Python 3.9 or later for a redacted Maven summary that also checks producer and packaged-consumer test reports.
 
-To check documentation examples and assemble GitHub Pages with Python 3.11 or later after Maven verification, run the following commands.
+After Maven verification, use Python 3.11 or later to run the delivery checks and assemble Pages. The Markdown dependency is isolated in `target/docs-venv`.
 
 ```sh
 python3 scripts/audit.py source
 python3 scripts/audit.py artifacts
+python3 -m unittest discover -s scripts -p 'test_*.py'
 python3 scripts/build.py examples
 python3 -m venv target/docs-venv
-target/docs-venv/bin/python -m pip install --require-hashes --only-binary=:all: -r scripts/requirements-docs.txt
+target/docs-venv/bin/python -m pip --disable-pip-version-check install --index-url https://pypi.org/simple --require-hashes --only-binary=:all: -r scripts/requirements-docs.txt
 target/docs-venv/bin/python scripts/pages.py
 python3 scripts/audit.py pages
 ```

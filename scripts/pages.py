@@ -178,14 +178,14 @@ def validate():
         ".nojekyll", "javadoc/index.html", "coverage/index.html", "badges/coverage.json",
         "badges/branches.json", "assets/site.css", "assets/theme.js",
     }
+    # Compare against the actual published paths even on case-insensitive filesystems.
+    files = {path.relative_to(SITE).as_posix(): path for path in SITE.rglob("*") if path.is_file()}
     for route in sorted(required):
-        require((SITE / route).is_file(), f"Required Pages route missing: {route}")
-    html_files = sorted(SITE.rglob("*.html"))
+        require(route in files, f"Required Pages route missing: {route}")
     documents = {}
-    for path in html_files:
-        route = path.relative_to(SITE).as_posix()
+    for route in sorted(name for name in files if name.endswith(".html")):
         doc = Document()
-        doc.feed(path.read_text())
+        doc.feed(files[route].read_text())
         doc.close()
         if route in ROUTES.values():
             require(doc.doctype and doc.language == "en" and {"title", "main", "h1", "nav"} <= doc.tags
@@ -203,15 +203,13 @@ def validate():
                     f"Non-relative or unsupported local link in {route}.")
             path = posixpath.normpath(posixpath.join(posixpath.dirname(route), unquote(address.path))) if address.path else route
             require(path != ".." and not path.startswith("../"), f"Local link leaves Pages in {route}.")
-            if (SITE / path).is_dir():
-                path = posixpath.join(path, "index.html")
-            if path.startswith("./"):
-                path = path[2:]
-            require((SITE / path).is_file(), f"Broken local link in {route}.")
+            if address.path.endswith("/") or path not in files:
+                path = posixpath.join(path, "index.html").removeprefix("./")
+            require(path in files, f"Broken local link in {route}.")
             if address.fragment and path in documents:
                 require(unquote(address.fragment) in documents[path].identifiers, f"Broken section link in {route}.")
             checked += 1
-    print(f"Verified {len(html_files)} HTML pages and {checked} local link references.")
+    print(f"Verified {len(documents)} HTML pages and {checked} local link references.")
 
 
 if __name__ == "__main__":

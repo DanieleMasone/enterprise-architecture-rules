@@ -1,15 +1,22 @@
 """Regression tests for the publication gates, using synthetic data and mocked transport."""
 
 import hashlib
+import http.client
 import io
 import json
 import os
+import stat
+import tempfile
 import unittest
 import urllib.error
+import warnings
 import zipfile
+from pathlib import Path
 from unittest.mock import Mock, patch
 
 import audit
+import build
+import pages
 import release
 
 
@@ -41,6 +48,97 @@ class DisclosureTest(unittest.TestCase):
     def test_rejects_extra_empty_directories_in_a_release_archive(self):
         with self.assertRaisesRegex(audit.AuditError, "Unexpected directory"):
             audit.archive_files(archive({"extra/": b""}), allowed_directories={"expected"})
+
+    def test_rejects_duplicate_and_symlink_archive_entries(self):
+        output = io.BytesIO()
+        with zipfile.ZipFile(output, "w") as data, warnings.catch_warnings():
+            warnings.simplefilter("ignore", UserWarning)
+            data.writestr("file", b"first entry")
+            data.writestr("file", b"duplicate entry")
+        with self.assertRaisesRegex(audit.AuditError, "Unsafe or duplicate"):
+            audit.archive_files(output.getvalue())
+        link = zipfile.ZipInfo("link")
+        link.create_system = 3
+        link.external_attr = (stat.S_IFLNK | 0o777) << 16
+        with self.assertRaisesRegex(audit.AuditError, "Unsafe or duplicate"):
+            audit.archive_files(archive({link: b"target"}))
+
+    def test_directory_entries_cannot_hide_data_or_private_names(self):
+        with self.assertRaisesRegex(audit.AuditError, "directory carries file data"):
+            audit.archive_files(archive({"legal/": b"unexpected directory content"}))
+        with self.assertRaisesRegex(audit.AuditError, "Private archive directory name"):
+            audit.archive_files(archive({"synthetic." + "internal/": b""}))
+
+
+class JavadocArchiveTest(unittest.TestCase):
+    def setUp(self):
+        self.payload = {
+            "META-INF/MANIFEST.MF": b"Manifest-Version: 1.0\n",
+            "META-INF/LICENSE": (audit.ROOT / "LICENSE").read_bytes(),
+            "index.html": b"<html></html>",
+            "element-list": b"io.github.danielemasone.archrules\n",
+            f"{audit.PACKAGE}/PackageBoundaries.html": b"<html></html>",
+        }
+
+    def scan(self, extra):
+        return audit.archive_scan("javadoc", archive({**self.payload, **extra}), audit.version())
+
+    def test_accepts_the_two_temurin_notices_in_both_runner_layouts(self):
+        for resource in ("resources/glass.png", "resource-files/glass.svg"):
+            with self.subTest(resource=resource):
+                # Synthetic bodies exercise the exact published Temurin entry names.
+                notices = {
+                    "legal/ADDITIONAL_LICENSE_INFO": b"Additional license information",
+                    "legal/ASSEMBLY_EXCEPTION": b"OpenJDK assembly exception",
+                    resource: b"Standard Javadoc image",
+                }
+                self.assertEqual(self.scan(notices).keys(), {**self.payload, **notices}.keys())
+
+    def test_rejects_unexpected_entries_without_printing_the_path(self):
+        for name in ("legal/EXTRA_NOTICE", "legal/synthetic.md", "other/ASSEMBLY_EXCEPTION",
+                     "resource-files/synthetic.svg", "synthetic.html", "nested/extra.jar"):
+            with self.subTest(name=name):
+                with self.assertRaises(audit.AuditError) as failure:
+                    self.scan({name: b"unexpected payload"})
+                message = str(failure.exception)
+                self.assertIn("Unexpected payload in Javadoc JAR", message)
+                self.assertIn(hashlib.sha256(name.encode()).hexdigest()[:16], message)
+                self.assertNotIn(name, message)
+
+    def test_disclosure_scan_still_checks_the_newly_accepted_notices(self):
+        synthetic = b"https://" + b"synthetic." + b"internal/service"
+        with self.assertRaisesRegex(audit.AuditError, "unapproved URL host") as failure:
+            self.scan({"legal/ASSEMBLY_EXCEPTION": synthetic})
+        self.assertNotIn(synthetic.decode(), str(failure.exception))
+
+
+class BuildTest(unittest.TestCase):
+    def test_classifies_wrapper_network_failure_without_printing_resolver_output(self):
+        synthetic = b"https://" + b"synthetic." + b"internal/dist.zip"
+        with patch.object(build.subprocess, "run", return_value=Mock(
+            returncode=1, stdout=b"curl: Failed to fetch " + synthetic,
+        )), self.assertRaises(SystemExit) as failure:
+            build.verify_maven(bundle=False)
+        self.assertIn("Maven Wrapper download", str(failure.exception))
+        self.assertNotIn(synthetic.decode(), str(failure.exception))
+
+
+class PagesTest(unittest.TestCase):
+    def test_local_link_path_must_match_the_published_filename_case(self):
+        with tempfile.TemporaryDirectory() as temporary, patch.object(pages, "ROUTES", {}):
+            site = Path(temporary)
+            for name in (".nojekyll", "coverage/index.html", "badges/coverage.json", "badges/branches.json",
+                         "assets/site.css", "assets/theme.js", "javadoc/PackageBoundaries.html"):
+                path = site / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.touch()
+            index = site / "javadoc/index.html"
+            with patch.object(pages, "SITE", site), patch("builtins.print"):
+                index.write_text('<a href="PackageBoundaries.html">Public API</a>')
+                pages.validate()
+                index.write_text('<a href="packageBoundaries.html">Public API</a>')
+                with self.assertRaisesRegex(audit.AuditError, "Broken local link"):
+                    pages.validate()
 
 
 class ReleaseTest(unittest.TestCase):
@@ -121,6 +219,42 @@ class ReleaseTest(unittest.TestCase):
             self.assertIn(bundle, upload.args[2])
             self.assertEqual(upload.kwargs["expected_status"], 201)
             self.assertEqual(f"/status?id={identifier}", status.args[0])
+
+    def test_malformed_portal_status_stops_with_a_redacted_error(self):
+        bundle = b"inspected bundle"
+        identifier = b"f91122ed-0000-4000-8000-0123456789ab"
+        env = {
+            "APPROVED_BUNDLE_SHA256": hashlib.sha256(bundle).hexdigest(),
+            "CENTRAL_TOKEN_USERNAME": "test-user",
+            "CENTRAL_TOKEN_PASSWORD": "test-token",
+        }
+        for malformed in (b"[]", b'{"deploymentState": ["synthetic"]}'):
+            with (
+                self.subTest(response=malformed),
+                patch.object(release, "read_bundle", return_value=bundle),
+                patch.object(release, "check_available"),
+                patch("builtins.print"),
+                patch.object(release, "request", side_effect=[identifier, malformed]) as request,
+                patch.dict(os.environ, env),
+                self.assertRaisesRegex(audit.AuditError, "Unexpected Central deployment status"),
+            ):
+                release.upload("0.1.0")
+            self.assertEqual(request.call_count, 2)
+
+    def test_incomplete_portal_response_recommends_checking_before_retry(self):
+        with patch.object(release.HTTP, "open") as transport:
+            transport.return_value.__enter__.return_value.status = 201
+            transport.return_value.__enter__.return_value.read.side_effect = http.client.IncompleteRead(b"synthetic")
+            with self.assertRaisesRegex(audit.AuditError, "Check the Portal before retrying an upload"):
+                release.request("/upload", "test-token", expected_status=201)
+
+    def test_portal_response_must_fit_the_read_limit(self):
+        with patch.object(release.HTTP, "open") as transport:
+            response = transport.return_value.__enter__.return_value
+            response.status = 200
+            response.read.return_value = b" " * (64 * 1024 + 1)
+            with self.assertRaisesRegex(audit.AuditError, "Portal response exceeded the size limit"):
+                release.request("/status", "test-token")
 
 
 if __name__ == "__main__":

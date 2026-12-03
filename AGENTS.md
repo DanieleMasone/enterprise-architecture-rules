@@ -2,7 +2,7 @@
 
 ## Product and API
 
-Enterprise Architecture Rules uses `io.github.danielemasone:enterprise-architecture-rules:0.1.0-SNAPSHOT` and the Java package `io.github.danielemasone.archrules`. Keep a single producer Maven module and a standard Apache-2.0 library JAR. The intended public repository is `DanieleMasone/enterprise-architecture-rules` on `main`. Maven Central and GitHub Pages are planned delivery channels.
+Enterprise Architecture Rules uses `io.github.danielemasone:enterprise-architecture-rules:0.1.0-SNAPSHOT` and the Java package `io.github.danielemasone.archrules`. Keep a single producer Maven module and a standard Apache-2.0 library JAR. The public repository is `DanieleMasone/enterprise-architecture-rules` on `main`. Maven Central publication and GitHub Pages deployment are pending.
 
 Return `ArchRule` from policy factories and use supported ArchUnit APIs. Keep configuration immutable, evaluation stateless, and implementation types private or package-private. Keep the public API compact and document factory behavior and validation in Javadoc. The [architecture decision](docs/adr/0002-enterprise-architecture-policies.md) records the package structure and delegation choices.
 
@@ -24,6 +24,7 @@ Return `ArchRule` from policy factories and use supported ArchUnit APIs. Keep co
 
 - Use public sources and synthetic code only. Preserve existing Java, Maven, network, Git, and IDE configuration. Keep internal URLs, credentials, signing material, private settings, and workstation metadata out of source, reports, and artifacts.
 - Capture Maven output before reporting it. Expose sanitized summaries. Inspect the Wrapper URL and checksum, all project POMs, and the assembled artifact. Keep verification installs in the isolated consumer repository under `target/`.
-- Keep Actions pinned to verified upstream SHAs. Run the Wrapper once per Java matrix lane and assemble Pages from the Java 21 lane. CodeQL Advanced Setup covers Java and Actions without a second test build.
-- Use Python 3.11 or later for the documented Pages build. Maintain the Markdown guide, the single landing template, and shared site assets. Keep generated Pages, Javadoc, and coverage out of Git.
+- Keep Actions pinned to verified upstream SHAs. Run the Wrapper once per Java matrix lane and assemble Pages from the Java 21 lane. Use the checked-in CodeQL Advanced Setup workflow for Java, Actions, and Python in no-build mode.
+- Validate specific standard Javadoc resource paths and scan the contents of every file. Compare Maven compatibility results separately from hosted artifact and Pages checks.
+- Use Python 3.11 or later for the documented Pages build and keep the hash-pinned Markdown dependency in its local virtual environment. Maintain the Markdown guide, the single landing template, and shared site assets. Keep generated Pages, Javadoc, and coverage out of Git.
 - Follow the [release process](docs/release.md). Keep signing and Portal credentials in the protected release environment. Inspect the exact offline bundle before any authorized submission. The initial release requires manual publication in the Portal.

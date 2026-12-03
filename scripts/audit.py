@@ -1,6 +1,7 @@
 """Audit the candidate source tree and the actual publication outputs."""
 
 import argparse
+import hashlib
 import io
 import re
 import stat
@@ -18,6 +19,27 @@ ARTIFACT = "enterprise-architecture-rules"
 PACKAGE = "io/github/danielemasone/archrules"
 POM_NS = {"m": "http://maven.apache.org/POM/4.0.0"}
 METADATA = f"META-INF/maven/{GROUP}/{ARTIFACT}"
+# Configured standard doclet output on JDK 21 and 25. Maven disables bundled fonts on JDK 25.
+JAVADOC_FILES = frozenset({
+    "element-list", "index.html", "allclasses-index.html", "allpackages-index.html",
+    "constant-values.html", "deprecated-list.html", "external-specs.html", "help-doc.html",
+    "index-all.html", "new-list.html", "overview-summary.html", "overview-tree.html",
+    "preview-list.html", "restricted-list.html", "search-tags.html", "search.html",
+    "serialized-form.html", "system-properties.html",
+    "member-search-index.js", "module-search-index.js", "package-search-index.js",
+    "tag-search-index.js", "type-search-index.js",
+    "legal/COPYRIGHT", "legal/LICENSE", "legal/jquery.md", "legal/jqueryUI.md", "legal/dejavufonts.md",
+    "legal/ADDITIONAL_LICENSE_INFO", "legal/ASSEMBLY_EXCEPTION",
+    "stylesheet.css", "copy.svg", "link.svg", "script.js", "search.js", "search-page.js",
+    "resources/glass.png", "resources/x.png", "script-dir/jquery-3.7.1.min.js",
+    "script-dir/jquery-ui.min.js", "script-dir/jquery-ui.min.css",
+    "resource-files/stylesheet.css", "resource-files/jquery-ui.min.css",
+    "resource-files/copy.svg", "resource-files/external-link.svg", "resource-files/link.svg",
+    "resource-files/glass.svg", "resource-files/left.svg", "resource-files/right.svg", "resource-files/x.svg",
+    "script-files/script.js", "script-files/search.js", "script-files/search-page.js",
+    "script-files/jquery-3.7.1.min.js", "script-files/jquery-ui.min.js",
+})
+JAVADOC_PACKAGE_PAGES = {f"{PACKAGE}/{name}.html" for name in ("package-summary", "package-tree", "package-use")}
 PUBLIC_HOSTS = frozenset({
     "github.com", "docs.github.com", "danielemasone.github.io", "api.github.com",
     "www.apache.org", "apache.org", "maven.apache.org", "repo.maven.apache.org",
@@ -184,7 +206,8 @@ def archive_files(data, allowed_directories=None):
                 if entry.is_dir():
                     require(allowed_directories is None or path.as_posix() in allowed_directories,
                             "Unexpected directory in release archive")
-                    require(not private_path(path), "Private archive directory name")
+                    require(not private_path(path) and not disclosure(name.encode()), "Private archive directory name")
+                    require(not entry.file_size, "Archive directory carries file data")
                 else:
                     total += entry.file_size
                     require(total <= 40_000_000, "Publication archive exceeds the expected size")
@@ -212,6 +235,15 @@ def check_pom(data, expected_version):
     require(not disclosure(data), "Disclosure finding in publication POM")
 
 
+def javadoc_page(name, java_sources):
+    path = PurePosixPath(name)
+    if path.parent.as_posix() not in {PACKAGE, f"{PACKAGE}/class-use"}:
+        return False
+    owner = path.stem.split(".", 1)[0]
+    return (re.fullmatch(r"(?:[A-Za-z_$][\w$]*\.)+html", path.name) is not None
+            and f"{PACKAGE}/{owner}.java" in java_sources)
+
+
 def archive_scan(kind, data, expected_version):
     files = archive_files(data)
     license_path = "META-INF/LICENSE"
@@ -231,8 +263,8 @@ def archive_scan(kind, data, expected_version):
                 f"{kind} JAR embeds unexpected coordinates")
 
     payload = set(files) - known_metadata
-    java_sources = {p.relative_to(ROOT / "src/main/java").as_posix(): p.read_bytes()
-                    for p in (ROOT / "src/main/java").rglob("*.java")}
+    source_root = ROOT / "src/main/java"
+    java_sources = {path.relative_to(source_root).as_posix(): path for path in source_root.rglob("*.java")}
     if kind == "binary":
         require(f"{METADATA}/pom.xml" in files and f"{METADATA}/pom.properties" in files and payload,
                 "Binary JAR is missing Maven metadata or classes")
@@ -241,14 +273,16 @@ def archive_scan(kind, data, expected_version):
             require(path.endswith(".class") and source in java_sources, "Unintended binary JAR entry")
             require(files[path][:8] == struct.pack(">IHH", 0xCAFEBABE, 0, 65), "Non-Java-21 library class")
     elif kind == "sources":
-        require(payload == set(java_sources) and all(files[name] == java_sources[name] for name in payload),
+        require(payload == java_sources.keys() and all(files[name] == java_sources[name].read_bytes() for name in payload),
                 "Sources JAR differs from the intended production source set")
     elif kind == "javadoc":
         require({"index.html", "element-list", f"{PACKAGE}/PackageBoundaries.html"} <= payload,
                 "Javadoc JAR is missing public API documentation")
-        allowed = {".html", ".js", ".css", ".svg", ".png", ".txt", ".md", ".woff", ".woff2"}
-        require(all(name in {"element-list", "legal/COPYRIGHT", "legal/LICENSE"} or PurePosixPath(name).suffix in allowed for name in payload),
-                "Unexpected payload in Javadoc JAR")
+        for name in sorted(payload - JAVADOC_FILES - JAVADOC_PACKAGE_PAGES):
+            if not javadoc_page(name, java_sources):
+                category = "legal notice" if name.startswith("legal/") else "documentation or asset"
+                fingerprint = hashlib.sha256(name.encode()).hexdigest()[:16]
+                raise AuditError(f"Unexpected payload in Javadoc JAR ({category}, path SHA-256 prefix {fingerprint})")
     else:
         raise AuditError("Unknown archive type")
 

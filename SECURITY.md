@@ -2,7 +2,7 @@
 
 ## Reporting a vulnerability
 
-Once the public repository is provisioned and private vulnerability reporting is enabled, send a private report through GitHub. Include the affected version, a minimal synthetic example, and the expected and observed behavior. Keep credentials, private source, and environment configuration out of the report. [Private vulnerability reporting after provisioning](https://github.com/DanieleMasone/enterprise-architecture-rules/security/advisories/new)
+Use the public repository's private vulnerability reporting form once the feature is enabled. Include the affected version, a minimal synthetic example, and the expected and observed behavior. Keep credentials, private source, and environment configuration out of the report. [Private vulnerability report](https://github.com/DanieleMasone/enterprise-architecture-rules/security/advisories/new)
 
 ## Supported versions
 

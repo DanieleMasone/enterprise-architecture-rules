@@ -12,15 +12,15 @@ from pathlib import Path
 from audit import ARTIFACT, ROOT, AuditError, pom_value, read_pom, version
 
 REPORTS = (
-    ROOT / "target/surefire-reports",
-    ROOT / "target/consumer/architecture-tests/target/surefire-reports",
+    ("Producer", ROOT / "target/surefire-reports"),
+    ("Packaged consumer", ROOT / "target/consumer/architecture-tests/target/surefire-reports"),
 )
 ANNOTATION_SUITES = {"example.verify.AnnotatedBoundaryTest", "example.verify.AnnotatedPoliciesTest"}
 COUNT_KEYS = ("tests", "failures", "errors", "skipped")
 
 
 def verify_reports():
-    for label, directory in zip(("Producer", "Packaged consumer"), REPORTS, strict=True):
+    for label, directory in REPORTS:
         counts = dict.fromkeys(COUNT_KEYS, 0)
         executed = set()
         for path in directory.glob("TEST-*.xml"):
@@ -50,14 +50,20 @@ def verify_maven(bundle):
         # Keep raw output in memory. Report only predetermined diagnostic categories.
         output = result.stdout
         reasons = {
-            "dependency download or resolution": rb"Could not (?:transfer|resolve)|UnknownHostException|Failed to download",
+            "Java setup": rb"(?:not defined correctly|does not exist in PATH).*mvnw cannot run",
+            "Maven Wrapper download": rb"(?:wget|curl): Failed to fetch|Failed to compile Downloader\.java",
+            "Maven Wrapper checksum": rb"Failed to validate Maven distribution SHA-256",
+            "dependency download or resolution": rb"Could not (?:transfer|resolve|find artifact)|UnknownHostException|Failed to download",
             "compilation": rb"COMPILATION ERROR",
             "test execution": rb"There are test (?:failures|errors)|Tests run: .*Failures: [1-9]",
             "Javadoc": rb"Error while generating Javadoc",
             "signing": rb"gpg: signing failed|GPG execution failed",
         }
         categories = [key for key, pattern in reasons.items() if re.search(pattern, output)]
-        sys.exit(f"Maven failed ({result.returncode}): {', '.join(categories) or 'see local diagnostics'}")
+        summary = ", ".join(categories) or "unclassified failure"
+        step = "release bundle verification" if bundle else "clean verify"
+        sys.exit(f"Maven {step} failed (exit {result.returncode}, {summary}). "
+                 "Run the matching Wrapper command in a private terminal for full diagnostics.")
     verify_reports()
     if bundle and not BUNDLE.is_file():
         sys.exit("The Central plugin did not produce the expected offline bundle.")
@@ -68,6 +74,7 @@ def compile_examples():
     repository = ROOT / "target/consumer-repository"
     classpath = [ROOT / "target" / f"{ARTIFACT}-{version()}.jar"]
     model = read_pom((ROOT / "pom.xml").read_bytes())
+    java_release = pom_value(model, "properties/maven.compiler.release")
     archunit = pom_value(model, "properties/archunit.version")
     junit = pom_value(model, "properties/junit-jupiter.version")
     dependencies = {
@@ -82,7 +89,7 @@ def compile_examples():
         artifact = coordinate.rsplit("/", 1)[-1]
         classpath.append(repository / coordinate / dependency_version / f"{artifact}-{dependency_version}.jar")
     if not all(path.is_file() for path in classpath):
-        sys.exit("The assembled library JAR is required.")
+        sys.exit("Run Maven verification to assemble the library and resolve the packaged-consumer dependencies.")
     java_home = os.environ.get("JAVA_HOME")
     javac = str(Path(java_home) / "bin/javac") if java_home else "javac"
     count = 0
@@ -114,7 +121,7 @@ def compile_examples():
         if not sources:
             sys.exit("No Java documentation examples were found.")
         result = subprocess.run(
-            [javac, "--release", "21", "-proc:none", "-Xlint:all", "-Werror",
+            [javac, "--release", java_release, "-proc:none", "-Xlint:all", "-Werror",
              "-cp", os.pathsep.join(map(str, classpath)), "-d", str(directory / "classes"), *map(str, sources)],
             capture_output=True, check=False,
         )
@@ -122,7 +129,7 @@ def compile_examples():
             locations = re.findall(rb"[/\\]([A-Za-z0-9_]+\.java):(\d+): (?:error|warning):", result.stderr)
             identifiers = ", ".join(f"{name.decode()}:{line.decode()}" for name, line in locations)
             sys.exit(f"Documentation example compilation failed. {identifiers}")
-    print(f"Compiled {count} Java documentation examples with --release 21.")
+    print(f"Compiled {count} Java documentation examples with --release {java_release}.")
 
 
 if __name__ == "__main__":
