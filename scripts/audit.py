@@ -42,6 +42,7 @@ JAVADOC_FILES = frozenset({
 JAVADOC_PACKAGE_PAGES = {f"{PACKAGE}/{name}.html" for name in ("package-summary", "package-tree", "package-use")}
 PUBLIC_HOSTS = frozenset({
     "github.com", "docs.github.com", "danielemasone.github.io", "api.github.com",
+    "img.shields.io",
     "www.apache.org", "apache.org", "maven.apache.org", "repo.maven.apache.org",
     "central.sonatype.org", "central.sonatype.com", "www.archunit.org", "www.slf4j.org",
     "siom79.github.io", "revapi.org", "www.w3.org", "www.eclemma.org", "www.eclipse.org", "www.jacoco.org", "www.oracle.com",

@@ -41,6 +41,12 @@ class DisclosureTest(unittest.TestCase):
                 self.assertIn(category, audit.disclosure(value))
         self.assertIsNone(audit.disclosure(b"-Dmaven.repo.local=target/consumer-repository"))
 
+    def test_only_allows_the_public_shields_host_and_scans_its_destination(self):
+        badge = b"https://img.shields.io/endpoint?url="
+        self.assertIsNone(audit.disclosure(badge + b"https://danielemasone.github.io/badges/coverage.json"))
+        self.assertIn("unapproved URL host", audit.disclosure(badge + b"https://" + b"synthetic." + b"internal/badge"))
+        self.assertIn("unapproved URL host", audit.disclosure(b"https://img.shields.io" + b".example.com/endpoint"))
+
     def test_rejects_archive_entries_outside_the_root(self):
         with self.assertRaisesRegex(audit.AuditError, "Unsafe"):
             audit.archive_files(archive({"../outside": b"data"}))
@@ -122,6 +128,22 @@ class BuildTest(unittest.TestCase):
         self.assertIn("Maven Wrapper download", str(failure.exception))
         self.assertNotIn(synthetic.decode(), str(failure.exception))
 
+    def test_uses_separate_verified_test_counts_and_rejects_skips(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            producer = Path(temporary) / "producer"
+            consumer = Path(temporary) / "consumer"
+            producer.mkdir()
+            consumer.mkdir()
+            suite = producer / "TEST-producer.xml"
+            suite.write_text('<testsuite name="SyntheticProducer" tests="7"/>')
+            for name in build.ANNOTATION_SUITES:
+                (consumer / f"TEST-{name}.xml").write_text(f'<testsuite name="{name}" tests="3"/>')
+            with patch.object(build, "REPORTS", (("Producer", producer), ("Packaged consumer", consumer))):
+                self.assertEqual(build.verified_test_counts(), {"Producer": 7, "Packaged consumer": 6})
+                suite.write_text('<testsuite name="SyntheticProducer" tests="7" skipped="1"/>')
+                with self.assertRaisesRegex(audit.AuditError, "reports are missing or contain failures, errors, or skips"):
+                    build.verified_test_counts()
+
 
 class PagesTest(unittest.TestCase):
     def test_local_link_path_must_match_the_published_filename_case(self):
@@ -133,12 +155,43 @@ class PagesTest(unittest.TestCase):
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.touch()
             index = site / "javadoc/index.html"
+            guide = site / pages.GUIDE_ALIAS
+            guide.parent.mkdir()
+            guide.write_text('<!doctype html><html lang="en"><title>User Guide</title>'
+                             '<main><h1>User Guide</h1><nav></nav></main></html>')
             with patch.object(pages, "SITE", site), patch("builtins.print"):
                 index.write_text('<a href="PackageBoundaries.html">Public API</a>')
                 pages.validate()
                 index.write_text('<a href="packageBoundaries.html">Public API</a>')
                 with self.assertRaisesRegex(audit.AuditError, "Broken local link"):
                     pages.validate()
+
+    def test_both_guide_routes_link_to_the_canonical_guide(self):
+        with tempfile.TemporaryDirectory() as temporary, patch.object(pages, "SITE", Path(temporary)):
+            body = '<article><h1>User Guide</h1><h2 id="imports-and-package-selectors">Imports</h2></article>'
+            for route in (pages.GUIDE, pages.GUIDE_ALIAS):
+                pages.page(route, "User Guide", body, "shell doc guide", section="User Guide")
+                output = (pages.SITE / route).read_text(encoding="utf-8")
+                self.assertIn('<link rel="canonical" href="../user-guide/">', output)
+                self.assertIn('<a href="../user-guide/" aria-current="page">User Guide</a>', output)
+                self.assertIn(body, output)
+
+    def test_wraps_wide_coverage_tables_in_the_pages_copy(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            report = root / "report"
+            resources = report / "jacoco-resources"
+            resources.mkdir(parents=True)
+            (resources / "report.css").write_text("table { border-collapse: collapse; }")
+            native = '<html><head></head><body><table class="coverage"><tr><td>Report</td></tr></table></body></html>'
+            (report / "index.html").write_text(native)
+            with patch.object(pages, "COVERAGE", report), patch.object(pages, "SITE", root / "pages"):
+                pages.copy_coverage()
+                output = (pages.SITE / "coverage/index.html").read_text(encoding="utf-8")
+                self.assertIn('<meta name="viewport"', output)
+                self.assertIn('<div class="coverage-scroll" role="region" aria-label="Coverage table" tabindex="0">', output)
+                self.assertIn('<table class="coverage"><tr><td>Report</td></tr></table>', output)
+                self.assertEqual((report / "index.html").read_text(), native)
 
 
 class ReleaseTest(unittest.TestCase):

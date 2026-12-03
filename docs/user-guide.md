@@ -1,6 +1,22 @@
 # Enterprise Architecture Rules User Guide
 
-Use the library in test scope with ArchUnit. Place checks where their import can see every relevant application artifact. The [README](../README.md) lists the Maven coordinates and current publication status.
+Use Enterprise Architecture Rules to check which Java packages must exist and how they may depend on one another. Start with one boundary, then add layer, module, domain, or cycle checks as your architecture grows.
+
+## Prerequisites
+
+- Use Java 21 or later with the project's Maven Wrapper for local evaluation. Hosted CI verifies Java 21 and 25.
+- Put the library and the relevant application artifacts on the architecture-test classpath. Use ArchUnit core for explicit imports or add the test engine that matches your JUnit version for `@ArchTest` discovery.
+- Run architecture checks after compiling the application classes. For a multi-module project, import the relevant production packages from the test module that can reach them all.
+
+## Installation
+
+The first Maven Central release is planned as `0.1.0`. Use the test-scope coordinates once it is available. For local evaluation, run `./mvnw -B -ntp clean verify` from this repository. Maven stages the snapshot POM and JAR in `target/consumer-repository` and uses them in the [packaged consumer](consumer-examples.md). [Maven coordinates](../README.md#installation)
+
+## Getting started
+
+1. Select the origin and destination packages of one boundary, such as a service package and an HTTP adapter. Decide whether each selector should include subpackages.
+2. Import both packages, assert that the expected application classes are present, and run the [Jupiter quick start](../README.md#quick-start). Check a known allowed case and a known forbidden dependency before expanding the policy.
+3. Keep the application’s existing tests and compose additional rules as needed. For annotation-based discovery, use the [complete `@ArchTest` example](#running-and-composing-rules).
 
 ## Imports and package selectors
 
@@ -12,7 +28,11 @@ Factories reject null, blank, or malformed patterns, null list entries, and dupl
 
 ## Running and composing rules
 
+### Jupiter and native composition
+
 Use `rule.check(classes)` in a Jupiter test with a `ClassFileImporter`, as shown in the [quick start](../README.md#quick-start). Use `rule.evaluate(classes)` to inspect `hasViolation()` or `getFailureReport()`. Add a description with `as` and an architectural reason with `because`. Use `CompositeArchRule` to keep separate concerns under one entry point. Independent constituent rules are evaluated even if another constituent reports a violation.
+
+### Annotation-based discovery
 
 For annotation-based discovery, add the consumer's matching ArchUnit JUnit engine. This complete test works with the JUnit 6 engine used by the packaged fixture.
 
@@ -146,9 +166,22 @@ Both use ArchUnit's native slice graph. A configured `cycles.maxNumberToDetect` 
 
 ## Diagnosing failures and limits
 
-- Fix invalid configuration at factory construction. Duplicated declarations and unknown layer or module names usually indicate a typo. Ownership overlap that depends on actual package contents is reported during evaluation.
-- Investigate missing required packages before dependency findings. Rules with strict ownership report invalid import and ownership before applying direction or visibility checks. Diagnostics include the offending selector or package. Dependency violations carry ArchUnit descriptions and source locations when the compiled class supplies them.
-- Use an explicit import for each application or complete reactor classpath. Required selectors establish witnesses. They cannot prove that every relevant type was imported. A known resolved target can still be checked for direct dependency policies, while cycle analysis requires imported slice members.
-- Package policies analyze static bytecode and do not resolve runtime dependency injection, reflective names, generated code that was excluded from the import, or message-routing topology. The tests passed with ArchUnit 1.5.1 on JDK 21 and JDK 25. The library targets Java 21. Broader ArchUnit versions require separate verification. [Hosted Maven test results](https://github.com/DanieleMasone/enterprise-architecture-rules/actions/runs/47119865338)
+| Symptom | What to check |
+| --- | --- |
+| Missing required package | Compare the flagged selector with the compiled package name. Check the reported eligible-class count, reactor classpath, and import options. Package descriptors can contribute dependencies but never satisfy ordinary class presence. |
+| Ambiguous or unclassified package | Check the scope and all ownership selectors for an overlap or gap. Fix ownership before assessing direction or visibility. |
+| Forbidden dependency | Follow the ArchUnit dependency description and source location. Confirm that the consumer imported the intended class and that the origin was expected to access the destination. |
+| Rule passes unexpectedly | Assert a known imported class in each intended package. A valid but incorrect selector can match another real package, and an excluded class can remove an edge or slice from the evidence. |
+| No annotation-based tests run | Check the `@AnalyzeClasses` scope, `@ArchTest` declaration, and the ArchUnit test engine on the consumer test classpath. |
 
-Adopt one policy against a small, well-understood scope. Expand the import and add named groups as the application is classified. The [consumer examples](consumer-examples.md) show how to combine module access and topology checks.
+Factories reject invalid configuration such as duplicated declarations and unknown layer or module names. Static analysis covers the supplied bytecode. Runtime injection, reflective names, generated code outside the import, and message-routing topology require other checks.
+
+## Compatibility
+
+The library targets Java 21 and uses ArchUnit 1.5.1. Hosted CI has passed the producer and packaged-consumer tests, artifact audits, and Pages deployment with the Java 21 and 25 matrix. On JDK 25 the consumer checks application bytecode at release 25. Broader ArchUnit versions require separate verification. [Hosted verification](https://github.com/DanieleMasone/enterprise-architecture-rules/actions/runs/47150340848)
+
+## Generated documentation and resources
+
+- Use the [consumer examples](consumer-examples.md) to start with a BFF, event-driven service, or modular monolith.
+- Read the [public Javadoc](https://danielemasone.github.io/enterprise-architecture-rules/javadoc/) for factory and configuration contracts and the [JaCoCo report](https://danielemasone.github.io/enterprise-architecture-rules/coverage/) for coverage by source file.
+- See the [product decision](adr/0002-enterprise-architecture-policies.md) for the architecture and the [release process](release.md) for delivery and bundle inspection.

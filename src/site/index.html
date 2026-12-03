@@ -1,52 +1,129 @@
-<section class="hero">
+<section class="hero" aria-labelledby="hero-title">
   <div class="shell hero-grid">
     <div class="hero-copy">
-      <h1>Enforce Java architecture boundaries</h1>
-      <p>Define how packages, layers, and modules may depend on one another. Run the policies in JUnit or ArchUnit tests against the Java bytecode your application builds.</p>
+      <h1 id="hero-title">Enforce Java architecture boundaries</h1>
+      <p>Catch missing packages and unwanted dependencies in your architecture tests. Define clear rules for packages, layers, and modules with ArchUnit.</p>
       <div class="hero-actions">
-        <a class="button" href="#quick-start">Quick start</a>
-        <a class="button secondary" href="guide/">Read the User Guide</a>
+        <a class="button" href="user-guide/">Read the User Guide</a>
+        <a class="button secondary" href="#quick-start">Quick start</a>
+        <a class="button secondary" href="https://github.com/DanieleMasone/enterprise-architecture-rules">View source</a>
       </div>
-      <p class="requirements">Java 21 <span aria-hidden="true">·</span> ArchUnit 1.5.1 <span aria-hidden="true">·</span> Apache-2.0</p>
     </div>
-    <div class="install" id="installation">
-      <h2>Maven dependency</h2>
+    <aside class="panel signals" aria-labelledby="signals-title">
+      <h2 id="signals-title">Repository signals</h2>
+      <dl class="signal-grid">
+        <div><dt>Java 21</dt><dd>Library bytecode target</dd></div>
+        <div><dt>Java 25</dt><dd>Verified consumer bytecode</dd></div>
+        <div><dt>ArchUnit 1.5.1</dt><dd>Core dependency</dd></div>
+        <div><dt><a href="coverage/">$line</a></dt><dd>Line coverage</dd></div>
+      </dl>
+    </aside>
+  </div>
+</section>
+
+<section class="shell section" aria-labelledby="quick-start">
+  <h2 id="quick-start">Add your first boundary rule</h2>
+  <p class="section-intro">Choose two packages in your application and import both. This Jupiter example requires both endpoints and rejects direct dependencies from application code to the HTTP adapter.</p>
+  <div class="quick-start-grid">
+    <div class="panel" id="installation">
+      <h3>Maven dependency</h3>
+      <p>Use test scope once version 0.1.0 is published. For evaluation today, build and verify the snapshot from source.</p>
       $install
-      <p>Version 0.1.0 is planned for Maven Central. Use test scope after publication.</p>
-      <a href="https://central.sonatype.com/artifact/io.github.danielemasone/enterprise-architecture-rules">Maven Central coordinates (planned)</a>
+      <a href="user-guide/#installation">Installation and local evaluation</a>
+    </div>
+    <div class="panel">
+      <h3>Jupiter test</h3>
+      $quickstart
+      <a href="user-guide/#running-and-composing-rules">JUnit discovery and ArchUnit composition</a>
     </div>
   </div>
 </section>
+
+<div class="band">
+  <section class="shell section" aria-labelledby="architecture">
+    <h2 id="architecture">How a boundary check runs</h2>
+    <p class="section-intro">Your test owns the import. The library checks presence and ownership, then uses ArchUnit’s direct dependencies and native layer or cycle checks where applicable.</p>
+    <figure class="rule-diagram" aria-labelledby="rule-flow-label">
+      <figcaption class="flow-input" id="rule-flow-label"><strong>Imported consumer bytecode</strong><span>Compiled application classes from the selected packages and artifacts</span></figcaption>
+      <ol class="rule-flow" role="list">
+        <li><strong>Consumer architecture tests</strong><span>Jupiter or <code>@ArchTest</code> supplies the import.</span></li>
+        <li><strong>Public policy factories</strong><span>Configure an <code>ArchRule</code> for your architecture.</span></li>
+        <li><strong>Shared policy validation</strong><span>Check required packages and ownership.</span></li>
+        <li><strong>Native ArchUnit evaluation</strong><span>Evaluate dependency evidence from bytecode.</span></li>
+        <li><strong>Violations and test results</strong><span>Report missing scope or the dependencies that break the rule.</span></li>
+      </ol>
+    </figure>
+  </section>
+</div>
+
 <section class="shell section" aria-labelledby="policies">
   <h2 id="policies">Architecture policies</h2>
-  <dl class="policy-grid">
-    <div><dt>Package presence</dt><dd>Fail when an expected package disappears or falls outside the import.</dd></div>
-    <div><dt>Direct dependencies</dt><dd>Forbid specific package edges or allow only approved internal dependencies.</dd></div>
-    <div><dt>Layer directions</dt><dd>Assign packages to named layers and check which directions are permitted.</dd></div>
-    <div><dt>Module boundaries</dt><dd>Protect internal packages and restrict cross-module calls to declared APIs.</dd></div>
-    <div><dt>Domain independence</dt><dd>Keep selected application, infrastructure, and framework dependencies out of the domain.</dd></div>
-    <div><dt>Cycles</dt><dd>Find directed cycles between package slices or named modules with ArchUnit.</dd></div>
-  </dl>
+  <div class="card-grid">
+    <a class="card" href="user-guide/#required-packages-and-forbidden-dependencies"><strong>Presence and forbidden dependencies</strong><span>Require endpoint packages and reject direct edges between them.</span></a>
+    <a class="card" href="user-guide/#internal-allowlists-and-the-bff"><strong>Internal allowlists</strong><span>Limit selected packages to approved application destinations.</span></a>
+    <a class="card" href="user-guide/#layer-directions"><strong>Layer directions</strong><span>Assign packages to layers and constrain cross-layer access.</span></a>
+    <a class="card" href="user-guide/#module-ownership-apis-and-permissions"><strong>Module boundaries</strong><span>Guard internal packages and cross-module calls.</span></a>
+    <a class="card" href="user-guide/#domain-independence"><strong>Domain independence</strong><span>Keep infrastructure and chosen frameworks outside the domain.</span></a>
+    <a class="card" href="user-guide/#package-group-and-module-cycles"><strong>Cycle detection</strong><span>Find loops between package groups or named modules.</span></a>
+  </div>
 </section>
-<section class="example-band" aria-labelledby="quick-start">
-  <div class="shell example-grid">
+
+<section class="shell section section-rule" aria-labelledby="examples">
+  <h2 id="examples">Consumer examples</h2>
+  <p class="section-intro">Start with the example closest to your application and adapt the selectors to its actual packages.</p>
+  <div class="card-grid">
+    <a class="card" href="user-guide/#internal-allowlists-and-the-bff"><strong>Backend for frontend</strong><span>Allowlist HTTP API dependencies and prevent edges back into the API.</span></a>
+    <a class="card" href="user-guide/#layer-directions"><strong>Event-driven service</strong><span>Keep inbound adapters, use cases, the model, and outbound adapters directional.</span></a>
+    <a class="card" href="user-guide/#module-ownership-apis-and-permissions"><strong>Modular monolith</strong><span>Protect catalog internals and check module topology.</span></a>
+  </div>
+  <p class="section-link"><a href="examples/">Explore the full consumer examples</a></p>
+</section>
+
+<div class="band">
+  <section class="shell section" aria-labelledby="quality">
+    <h2 id="quality">Testing and quality</h2>
+    <p class="section-intro">Maven verifies the library, then runs a two-module consumer against the assembled JAR. The figures come from one verification build.</p>
+    <dl class="quality-grid">
+      <div><dt>$producer_tests</dt><dd>Producer Java tests passed</dd></div>
+      <div><dt>$consumer_tests</dt><dd>Packaged-consumer Java tests passed</dd></div>
+      <div><dt><a href="coverage/">$line</a></dt><dd>JaCoCo line coverage</dd></div>
+      <div><dt><a href="coverage/">$branch</a></dt><dd>JaCoCo branch coverage</dd></div>
+    </dl>
+    <p class="section-link"><a href="https://github.com/DanieleMasone/enterprise-architecture-rules/actions">View CI and CodeQL runs</a></p>
+  </section>
+</div>
+
+<section class="shell section" aria-labelledby="reference">
+  <h2 id="reference">Documentation and resources</h2>
+  <div class="card-grid">
+    <a class="card" href="user-guide/"><strong>User Guide</strong><span>Setup, rule semantics, integration, and troubleshooting.</span></a>
+    <a class="card" href="javadoc/"><strong>Javadoc</strong><span>The generated reference for public factories and configuration types.</span></a>
+    <a class="card" href="coverage/"><strong>JaCoCo report</strong><span>Inspect line and branch coverage by package, class, and method.</span></a>
+    <a class="card" href="release/"><strong>Release process</strong><span>Verification, signed bundle inspection, and Portal review.</span></a>
+    <a class="card" href="decisions/enterprise-architecture-policies.html"><strong>Architecture decisions</strong><span>Why the library uses strict presence and native ArchUnit behavior.</span></a>
+  </div>
+</section>
+
+<section class="shell section section-rule" aria-labelledby="delivery">
+  <div class="closing-grid">
     <div>
-      <h2 id="quick-start">Quick start</h2>
-      <p>Import the application classes and check one boundary. This test requires both packages and catches direct dependencies from application code to the HTTP adapter.</p>
-      <a href="examples/">Explore consumer examples</a>
+      <h2 id="delivery">CI and release lifecycle</h2>
+      <ol class="delivery-steps">
+        <li>CI verifies Java 21 and 25, audits archives, and builds the documentation once.</li>
+        <li>Pages deploys after both compatibility lanes succeed. CodeQL checks Java, Python, and Actions independently.</li>
+        <li>The first Maven Central release awaits a reviewed signed bundle and manual Portal publication.</li>
+      </ol>
     </div>
-    <div class="example-code">$quickstart</div>
+    <div class="panel" id="local-verification">
+      <h3>Local verification</h3>
+      $build
+      <a href="release/#verify-github-delivery-settings">See the delivery checks</a>
+    </div>
   </div>
 </section>
-<section class="shell section evidence" aria-labelledby="reference">
-  <h2 id="reference">Reference and verification</h2>
-  <div class="reference-grid">
-    <a href="javadoc/"><strong>Public API</strong><span>Factories, selectors, and configuration types</span></a>
-    <a href="coverage/"><strong>JaCoCo report</strong><span>$line line coverage · $branch branch coverage</span></a>
-    <a href="release/"><strong>Release process</strong><span>Versioning, verification, and publishing</span></a>
-  </div>
-  <div class="build">
-    <h3 id="local-verification">Local verification</h3>
-    $build
-  </div>
+
+<section class="shell section section-rule" aria-labelledby="scope">
+  <h2 id="scope">Scope and limitations</h2>
+  <p class="section-intro">Required selectors catch missing package witnesses. Test imports still determine which bytecode can contribute evidence. Runtime dependency injection, reflective references by name, and message routing sit outside static analysis.</p>
+  <a href="user-guide/#diagnosing-failures-and-limits">Diagnose failures and incomplete imports</a>
 </section>

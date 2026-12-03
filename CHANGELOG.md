@@ -9,3 +9,6 @@
 - Prepare the documentation site, Java 21 and 25 CI, Java, Actions, and Python CodeQL analysis, and a reviewed Maven Central submission workflow.
 - Recognize the standard Temurin assembly exception and additional license information in the Javadoc archive audit. Validate generated resource paths and report rejected paths by fingerprint.
 - Check Pages paths with exact filename casing and report Maven Wrapper and ambiguous Central Portal failures with redacted diagnostics.
+- Link to live project documentation and verification from the README, with live CI, line coverage, Pages, and license badges.
+- Add a guided architecture and testing overview to Pages. Render the canonical User Guide at `/user-guide/` and preserve `/guide/` and its section links.
+- Read site quality metrics from JaCoCo and verified Java test reports. Make tables in the published JaCoCo report scroll within narrow screens.

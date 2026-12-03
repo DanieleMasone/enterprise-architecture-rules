@@ -19,7 +19,8 @@ ANNOTATION_SUITES = {"example.verify.AnnotatedBoundaryTest", "example.verify.Ann
 COUNT_KEYS = ("tests", "failures", "errors", "skipped")
 
 
-def verify_reports():
+def verified_test_counts():
+    verified = {}
     for label, directory in REPORTS:
         counts = dict.fromkeys(COUNT_KEYS, 0)
         executed = set()
@@ -30,10 +31,16 @@ def verify_reports():
             if int(suite.get("tests", "0")) > int(suite.get("skipped", "0")):
                 executed.add(suite.get("name"))
         if not counts["tests"] or any(counts[key] for key in COUNT_KEYS[1:]):
-            sys.exit(f"{label} reports are missing or contain failures, errors, or skips.")
+            raise AuditError(f"{label} reports are missing or contain failures, errors, or skips.")
         if label == "Packaged consumer" and not ANNOTATION_SUITES <= executed:
-            sys.exit("The packaged ArchUnit annotation suites were not discovered.")
-        print(f"{label} verified: {counts['tests']} tests, 0 failures, 0 errors, 0 skipped.")
+            raise AuditError("The packaged ArchUnit annotation suites were not discovered.")
+        verified[label] = counts["tests"] - counts["skipped"]
+    return verified
+
+
+def verify_reports():
+    for label, count in verified_test_counts().items():
+        print(f"{label} verified: {count} tests, 0 failures, 0 errors, 0 skipped.")
 
 
 def verify_maven(bundle):
@@ -97,7 +104,7 @@ def compile_examples():
         directory = Path(scratch)
         sources = []
         for doc in documents:
-            for snippet in re.findall(r"^\x60{3}java\s*\n(.*?)^\x60{3}\s*$", doc.read_text(), re.M | re.S):
+            for snippet in re.findall(r"^\x60{3}java\s*\n(.*?)^\x60{3}\s*$", doc.read_text(encoding="utf-8"), re.M | re.S):
                 count += 1
                 class_name = re.search(r"^\s*(?:(?:public|final) )*class (\w+)", snippet, re.M)
                 if class_name:
@@ -116,12 +123,12 @@ def compile_examples():
                 source = source_dir / f"{name}.java"
                 if source.exists():
                     sys.exit("Duplicate top-level documentation example name.")
-                source.write_text(snippet)
+                source.write_text(snippet, encoding="utf-8")
                 sources.append(source)
         if not sources:
             sys.exit("No Java documentation examples were found.")
         result = subprocess.run(
-            [javac, "--release", java_release, "-proc:none", "-Xlint:all", "-Werror",
+            [javac, "--release", java_release, "-encoding", "UTF-8", "-proc:none", "-Xlint:all", "-Werror",
              "-cp", os.pathsep.join(map(str, classpath)), "-d", str(directory / "classes"), *map(str, sources)],
             capture_output=True, check=False,
         )

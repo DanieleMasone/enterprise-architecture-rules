@@ -40,7 +40,7 @@ class OrderingArchitectureTest {
 }
 ```
 
-The packaged Maven fixture exercises this arrangement across two compiled artifacts. It also checks that a direct call to catalog storage reports a module API violation. Tests can use `@ArchTest` with the same `ArchRule` composition. [Annotation-based integration](user-guide.md#running-and-composing-rules)
+The packaged Maven fixture exercises this arrangement across two compiled artifacts and loads the assembled library JAR from the isolated consumer repository. It also checks that a direct call to catalog storage reports a module API violation. Run it as part of [local verification](../README.md#local-verification). Tests can use `@ArchTest` with the same `ArchRule` composition. [Annotation-based integration](user-guide.md#running-and-composing-rules)
 
 ## Adapt the policy to the application
 

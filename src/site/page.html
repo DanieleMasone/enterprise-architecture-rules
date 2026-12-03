@@ -6,10 +6,11 @@
   <meta name="color-scheme" content="light dark">
   <meta name="description" content="Package, layer, and module policies for Java architecture tests.">
   <title>$title</title>
+  $canonical
   <script src="${root}assets/theme.js"></script>
   <link rel="stylesheet" href="${root}assets/site.css">
 </head>
-<body>
+<body id="top">
   <a class="skip" href="#main">Skip to content</a>
   <header class="site-header">
     <div class="shell masthead">
@@ -17,27 +18,24 @@
         <span class="mark" aria-hidden="true">EAR</span>
         <span>Enterprise Architecture Rules</span>
       </a>
-      <nav aria-label="Documentation">
-        <a href="${root}guide/">Guide</a>
-        <a href="${root}examples/">Examples</a>
-        <a href="${root}javadoc/">Javadoc</a>
-        <a href="${root}coverage/">Coverage</a>
-        <button id="theme" type="button" aria-pressed="false" hidden>Dark theme</button>
-      </nav>
+      <button id="theme" type="button" aria-pressed="false" hidden>Dark mode</button>
+      <nav class="site-nav" aria-label="Documentation">$navigation</nav>
     </div>
   </header>
-  <main id="main" class="$layout">
+  <main id="main" class="$layout" tabindex="-1">
+$breadcrumb
 $content
   </main>
   <footer class="site-footer">
     <div class="shell footer-row">
-      <span>Enterprise Architecture Rules</span>
+      <a class="footer-brand" href="${root}index.html">Enterprise Architecture Rules</a>
       <nav aria-label="Project">
         <a href="${root}CHANGELOG.html">Changelog</a>
         <a href="${root}SECURITY.html">Security</a>
         <a href="${root}release/">Release process</a>
         <a href="${root}LICENSE">Apache-2.0</a>
         <a href="https://github.com/DanieleMasone/enterprise-architecture-rules">Source on GitHub</a>
+        <a href="#top">Back to top</a>
       </nav>
     </div>
   </footer>
