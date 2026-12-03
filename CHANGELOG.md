@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased · planned 0.1.0
+## 0.1.0 (prepared 2026-12-03)
+
+Initial stable release. Maven Central publication is pending.
 
 - Provide strict package presence, forbidden package dependencies, scoped allowlists, and domain independence for ArchUnit tests.
 - Add named layer directions, module API visibility and permissions, and native cycle checks for package groups and modules.
@@ -8,7 +10,7 @@
 - Verify the assembled JAR through a two-module Maven consumer. Generate public Javadoc, sources and Javadoc JARs, and JaCoCo reports.
 - Prepare the documentation site, Java 21 and 25 CI, Java, Actions, and Python CodeQL analysis, and a reviewed Maven Central submission workflow.
 - Recognize the standard Temurin assembly exception and additional license information in the Javadoc archive audit. Validate generated resource paths and report rejected paths by fingerprint.
-- Check Pages paths with exact filename casing and report Maven Wrapper and ambiguous Central Portal failures with redacted diagnostics.
+- Check Pages paths with exact filename casing. Report sanitized Maven goals, public coordinates, and network failures, and handle ambiguous Central Portal responses without resubmitting.
 - Link to live project documentation and verification from the README, with live CI, line coverage, Pages, and license badges.
 - Add a guided architecture and testing overview to Pages. Render the canonical User Guide at `/user-guide/` and preserve `/guide/` and its section links.
 - Read site quality metrics from JaCoCo and verified Java test reports. Make tables in the published JaCoCo report scroll within narrow screens.

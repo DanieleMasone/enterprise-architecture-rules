@@ -2,7 +2,7 @@
 
 ## Product and API
 
-Enterprise Architecture Rules uses `io.github.danielemasone:enterprise-architecture-rules:0.1.0-SNAPSHOT` and the Java package `io.github.danielemasone.archrules`. Keep a single producer Maven module and a standard Apache-2.0 library JAR. The public repository is `DanieleMasone/enterprise-architecture-rules` on `main`. GitHub Pages is deployed. Maven Central publication is pending.
+Enterprise Architecture Rules uses `io.github.danielemasone:enterprise-architecture-rules:0.1.0` and the Java package `io.github.danielemasone.archrules`. Keep a single producer Maven module and a standard Apache-2.0 library JAR. The public repository is `DanieleMasone/enterprise-architecture-rules` on `main`. GitHub Pages is deployed. Maven Central publication is pending.
 
 Return `ArchRule` from policy factories and use supported ArchUnit APIs. Keep configuration immutable, evaluation stateless, and implementation types private or package-private. Keep the public API compact and document factory behavior and validation in Javadoc. The [architecture decision](docs/adr/0002-enterprise-architecture-policies.md) records the package structure and delegation choices.
 
