@@ -1,5 +1,7 @@
 # Changelog
 
+## Unreleased
+
 <a id="010-prepared-2026-12-03"></a>
 
 ## 0.1.0 (2026-12-03)
