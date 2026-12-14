@@ -10,7 +10,20 @@ Use Enterprise Architecture Rules to check which Java packages must exist and ho
 
 ## Installation
 
-Version `0.1.0` is prepared for Maven Central publication. Use the test-scope coordinates once it is available. For local evaluation, run `./mvnw -B -ntp clean verify` from this repository. Maven stages the candidate POM and JAR in `target/consumer-repository` and uses them in the [packaged consumer](consumer-examples.md). [Maven coordinates](../README.md#installation)
+Add [Enterprise Architecture Rules 0.1.0](https://central.sonatype.com/artifact/io.github.danielemasone/enterprise-architecture-rules/0.1.0) from Maven Central to the module that runs your architecture tests.
+
+```xml
+<dependency>
+    <groupId>io.github.danielemasone</groupId>
+    <artifactId>enterprise-architecture-rules</artifactId>
+    <version>0.1.0</version>
+    <scope>test</scope>
+</dependency>
+```
+
+Maven brings in ArchUnit core 1.5.1 transitively. Use your existing Jupiter setup for ordinary tests. For `@ArchTest`, also add the matching ArchUnit JUnit engine at test scope.
+
+To verify a source checkout, run `./mvnw -B -ntp clean verify` in this repository. The [packaged consumer](consumer-examples.md) uses the locally built POM and JAR in `target/consumer-repository`.
 
 ## Getting started
 
@@ -178,7 +191,7 @@ Factories reject invalid configuration such as duplicated declarations and unkno
 
 ## Compatibility
 
-The library targets Java 21 and uses ArchUnit 1.5.1. Hosted CI has passed the producer and packaged-consumer tests, artifact audits, and Pages deployment with the Java 21 and 25 matrix. On JDK 25 the consumer checks application bytecode at release 25. Broader ArchUnit versions require separate verification. [Hosted verification](https://github.com/DanieleMasone/enterprise-architecture-rules/actions/runs/47150340848)
+The library targets Java 21 and uses ArchUnit 1.5.1. [Hosted verification for 0.1.0](https://github.com/DanieleMasone/enterprise-architecture-rules/actions/runs/47222555647) passed the producer and packaged-consumer tests and artifact audits on Java 21 and 25, then deployed Pages. On JDK 25 the consumer checks application bytecode at release 25. Broader ArchUnit versions require separate verification.
 
 ## Generated documentation and resources
 

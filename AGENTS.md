@@ -2,7 +2,7 @@
 
 ## Product and API
 
-Enterprise Architecture Rules uses `io.github.danielemasone:enterprise-architecture-rules:0.1.0` and the Java package `io.github.danielemasone.archrules`. Keep a single producer Maven module and a standard Apache-2.0 library JAR. The public repository is `DanieleMasone/enterprise-architecture-rules` on `main`. GitHub Pages is deployed. Maven Central publication is pending.
+Enterprise Architecture Rules is published on Maven Central as `io.github.danielemasone:enterprise-architecture-rules:0.1.0` and uses the Java package `io.github.danielemasone.archrules`. Keep installation examples on the published stable version when development moves to a snapshot. Keep a single producer Maven module and a standard Apache-2.0 library JAR. The public repository is `DanieleMasone/enterprise-architecture-rules` on `main`. GitHub Pages is deployed.
 
 Return `ArchRule` from policy factories and use supported ArchUnit APIs. Keep configuration immutable, evaluation stateless, and implementation types private or package-private. Keep the public API compact and document factory behavior and validation in Javadoc. The [architecture decision](docs/adr/0002-enterprise-architecture-policies.md) records the package structure and delegation choices.
 
@@ -27,4 +27,4 @@ Return `ArchRule` from policy factories and use supported ArchUnit APIs. Keep co
 - Keep Actions pinned to verified upstream SHAs. Run the Wrapper once per Java matrix lane and assemble Pages from the Java 21 lane. Use the checked-in CodeQL Advanced Setup workflow for Java, Actions, and Python in no-build mode.
 - Validate specific standard Javadoc resource paths and scan the contents of every file. Compare Maven compatibility results separately from hosted artifact and Pages checks.
 - Use Python 3.11 or later for the documented Pages build and keep the hash-pinned Markdown dependency in its local virtual environment. Keep one Pages assembly path and one canonical Markdown guide. Generate `/user-guide/` and its `/guide/` compatibility route from that guide, including published anchors. Derive Java test and coverage figures from one verified build. Keep generated Pages, Javadoc, and coverage out of Git.
-- Follow the [release process](docs/release.md). Keep signing and Portal credentials in the protected release environment. Inspect the exact offline bundle before any authorized submission. The initial release requires manual publication in the Portal.
+- Follow the [release process](docs/release.md). Keep signing and Portal credentials in the protected release environment. Inspect the exact offline bundle before any authorized submission. The maintainer publishes validated deployments manually in the Portal.

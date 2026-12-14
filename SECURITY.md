@@ -6,7 +6,7 @@ Use the public repository's private vulnerability reporting form once the featur
 
 ## Supported versions
 
-Version `0.1.0` is prepared as the first supported release. Maven Central publication is pending. Until publication, the maintainer reviews reports against the current development branch.
+The maintainer supports [version 0.1.0 on Maven Central](https://central.sonatype.com/artifact/io.github.danielemasone/enterprise-architecture-rules/0.1.0). Include the exact dependency version or development commit when reporting an issue.
 
 ## Release integrity
 

@@ -1,6 +1,12 @@
 # Release process
 
-The first stable release is prepared as `io.github.danielemasone:enterprise-architecture-rules:0.1.0`. Maven Central publication is pending. The Java 21 and 25 CI matrix and Pages deployment passed on the `54ecdec` development baseline. The maintainer has verified the Sonatype namespace. [Verified CI and deployment](https://github.com/DanieleMasone/enterprise-architecture-rules/actions/runs/47208092529)
+The first stable release, `io.github.danielemasone:enterprise-architecture-rules:0.1.0`, is available on [Maven Central](https://central.sonatype.com/artifact/io.github.danielemasone/enterprise-architecture-rules/0.1.0). Tag [v0.1.0](https://github.com/DanieleMasone/enterprise-architecture-rules/tree/v0.1.0) points to `899fe9f911fe42a62f42d4f24a896f6474b890a5`.
+
+The [release workflow](https://github.com/DanieleMasone/enterprise-architecture-rules/actions/runs/47224530563) verified the tag on Java 25, built and signed the artifacts on Java 21, inspected the exact bundle, and submitted it for validation. The maintainer published the validated deployment manually.
+
+A separate Java 21 consumer started with an empty local Maven repository and resolved the published dependency at test scope. The downloaded library POM and JAR matched the [public files](https://repo.maven.apache.org/maven2/io/github/danielemasone/enterprise-architecture-rules/0.1.0/) byte for byte. All 14 consumer tests passed, including checks for expected architecture violations.
+
+The earlier `54ecdec` development baseline passed [CI and Pages deployment](https://github.com/DanieleMasone/enterprise-architecture-rules/actions/runs/47208092529) and [CodeQL](https://github.com/DanieleMasone/enterprise-architecture-rules/actions/runs/47208092347). The maintainer verified the Sonatype namespace before release.
 
 Form Schema Runtime informs the separate verification and release workflows. Enterprise Architecture Rules uses the official Maven Central Portal for Maven distribution. [Form Schema Runtime release process](https://danielemasone.github.io/form-schema-runtime/docs/release-process/)
 
@@ -36,16 +42,18 @@ Add these environment secrets only in `maven-central`.
 
 Set the environment variable `GPG_SIGNING_FINGERPRINT` in **Variables** to the full primary fingerprint in hexadecimal. Make the corresponding public key available for Central validation. Keep Portal credentials out of Maven settings. The upload step receives them directly from the protected GitHub environment. [Central signing requirements](https://central.sonatype.org/publish/requirements/), [Central Portal user token](https://central.sonatype.org/publish/generate-portal-token/)
 
-## Prepare and submit 0.1.0
+<a id="prepare-and-submit-010"></a>
 
-1. Run unsigned local verification and review the prepared POM, changelog, and generated artifacts. Open a pull request from `release/0.1.0` to `main`. Merge after the required reviews and the hosted Java and CodeQL checks pass.
-2. Verify the Java matrix, CodeQL, and Pages deployment on the merged `main` commit. Create and push the protected `v0.1.0` tag at that exact commit. Dispatch **Maven Central release review** from `main` with `version=0.1.0`. The workflow verifies the POM, exact tag, and ancestry against the dispatched `main` commit. Only HTTP 404 for the exact POM establishes absence from Central.
+## Prepare and submit a new version
+
+1. Choose an unpublished stable version. Run unsigned local verification and review the POM, changelog, and generated artifacts. Open a pull request from `release/<version>` to `main`. Merge after the required reviews and the hosted Java and CodeQL checks pass.
+2. Verify the Java matrix, CodeQL, and Pages deployment on the merged `main` commit. Create and push the protected `v<version>` tag at that exact commit. Dispatch **Maven Central release review** from `main` with the numeric version, omitting the `v` prefix. The workflow verifies the POM, exact tag, and ancestry against the dispatched `main` commit. Only HTTP 404 for the exact POM establishes absence from Central.
 3. Review the environment deployment. The workflow runs verification with Java 25 before reaching the protected job. The protected job verifies Java 21, signs the binary, sources, Javadoc, and POM, and uses Central Publishing Maven Plugin 0.12.0 with `skipUpload` bound to Maven `verify` to assemble a local ZIP. Run Maven in normal mode. The official goal requires online mode, and `skipUpload` prevents transmission during assembly. The workflow checks the exact entries, checksums, signer identity, and disclosure rules, then compares the inspected SHA-256 with the bytes sent to the Portal. [Central Maven plugin](https://central.sonatype.org/publish/publish-portal-maven/#skipupload)
 4. The official Publisher API receives the checked bundle as `USER_MANAGED`. The upload returns HTTP 201 with a deployment ID. The workflow polls the status endpoint until validation succeeds, fails, or exceeds the polling window. After reviewing a `VALIDATED` deployment in the Portal, the maintainer decides whether to publish manually. Check existing deployments before retrying any ambiguous upload or response failure. [Central Publisher API](https://central.sonatype.org/publish/publish-portal-api/)
 
 ## After publication
 
-Confirm the deployment reached `PUBLISHED`. Resolve `0.1.0` from Maven Central using a clean consumer repository and run representative architecture checks. Then update the installation status in the README, User Guide, and site, list `0.1.0` as supported in the security policy, and record the actual publication date in the changelog. If a published release requires correction, publish a new version.
+Confirm the deployment reached `PUBLISHED`. Resolve the new version from Maven Central using an empty consumer repository and run representative architecture checks. Update the installation examples, site, and security policy. Record the confirmed publication date in the changelog. Keep consumer examples on the stable version when development moves to a snapshot. Publish corrections under a new version.
 
 ## Compatibility policy
 
@@ -57,4 +65,4 @@ Confirm the deployment reached `PUBLISHED`. Resolve `0.1.0` from Maven Central u
 | ArchUnit | Run consumer verification for every combination claimed in the compatibility documentation |
 | Java | Keep producer bytecode at Java 21 and run the fixture against each supported runtime and consumer bytecode target |
 
-The first published JAR establishes the binary baseline. After it is available from Central, add an opt-in `japicmp` comparison to release verification. Pin the tool, require a previous version explicitly, and fail for unintended public API breaks. `japicmp` fits a single Java JAR because it compares classes directly. Revapi is an alternative if the project later needs its extensible analysis or filter model. Keep the fixture and package-private support outside the public contract. [japicmp](https://siom79.github.io/japicmp/), [Revapi](https://revapi.org/revapi-site/main/index.html)
+The published `0.1.0` JAR establishes the binary baseline. For future release verification, the proposed opt-in `japicmp` comparison would pin the tool, require a previous version explicitly, and fail for unintended public API breaks. `japicmp` fits a single Java JAR because it compares classes directly. Revapi is an alternative if the project later needs its extensible analysis or filter model. Keep the fixture and package-private support outside the public contract. [japicmp](https://siom79.github.io/japicmp/), [Revapi](https://revapi.org/revapi-site/main/index.html)
