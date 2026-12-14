@@ -27,7 +27,7 @@
   <div class="quick-start-grid">
     <div class="panel" id="installation">
       <h3>Maven dependency</h3>
-      <p>Use test scope once version 0.1.0 is published. For local evaluation, build and verify the release candidate from source.</p>
+      <p>Add <a href="https://central.sonatype.com/artifact/io.github.danielemasone/enterprise-architecture-rules/0.1.0">0.1.0 from Maven Central</a> at test scope. Maven includes ArchUnit core transitively.</p>
       $install
       <a href="user-guide/#installation">Installation and local evaluation</a>
     </div>
@@ -111,7 +111,7 @@
       <ol class="delivery-steps">
         <li>CI verifies Java 21 and 25, audits archives, and builds the documentation once.</li>
         <li>Pages deploys after both compatibility lanes succeed. CodeQL checks Java, Python, and Actions independently.</li>
-        <li>The first Maven Central release awaits a reviewed signed bundle and manual Portal publication.</li>
+        <li>The <a href="https://github.com/DanieleMasone/enterprise-architecture-rules/actions/runs/47224530563">release workflow</a> verified the signed bundle before manual publication of 0.1.0 on Maven Central.</li>
       </ol>
     </div>
     <div class="panel" id="local-verification">

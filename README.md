@@ -1,13 +1,14 @@
 # Enterprise Architecture Rules
 
 [![CI](https://github.com/DanieleMasone/enterprise-architecture-rules/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/DanieleMasone/enterprise-architecture-rules/actions/workflows/ci.yml)
+[![Maven Central](https://img.shields.io/maven-central/v/io.github.danielemasone/enterprise-architecture-rules?label=Maven%20Central)](https://central.sonatype.com/artifact/io.github.danielemasone/enterprise-architecture-rules/0.1.0)
 [![Line coverage](https://img.shields.io/endpoint?url=https://danielemasone.github.io/enterprise-architecture-rules/badges/coverage.json)](https://danielemasone.github.io/enterprise-architecture-rules/coverage/)
 [![Pages availability](https://img.shields.io/website?url=https://danielemasone.github.io/enterprise-architecture-rules/&up_message=online&down_message=offline&label=pages)](https://danielemasone.github.io/enterprise-architecture-rules/)
 [![Apache-2.0 license](https://img.shields.io/github/license/DanieleMasone/enterprise-architecture-rules?label=license)](LICENSE)
 
 Enterprise Architecture Rules provides reusable package policies for Java architecture tests. It checks that selected packages exist in the supplied ArchUnit import and enforces how layers, modules, and domain code depend on one another. It works with layered services, clean and hexagonal architectures, modular monoliths, microservices, and legacy applications with mixed package conventions.
 
-**Release status** · `io.github.danielemasone:enterprise-architecture-rules:0.1.0` · Apache-2.0. The first stable release is prepared. Maven Central publication is pending.
+**Stable release** · [0.1.0 on Maven Central](https://central.sonatype.com/artifact/io.github.danielemasone/enterprise-architecture-rules/0.1.0) · Apache-2.0
 
 ## Live documentation
 
@@ -21,7 +22,7 @@ Enterprise Architecture Rules provides reusable package policies for Java archit
 
 ## Installation
 
-Add the following test dependency after `0.1.0` is available on Maven Central. For local evaluation, the Wrapper stages the release candidate and verifies it in an isolated Maven consumer.
+Add this dependency to the Maven module that runs your architecture tests.
 
 ```xml
 <dependency>
@@ -76,7 +77,7 @@ Rules return `ArchRule` and work with `check`, `evaluate`, `as`, `because`, `Com
 
 ## Compatibility and scope
 
-The producer targets Java 21 and uses ArchUnit 1.5.1. On the `54ecdec` development baseline, hosted CI passed Maven verification and artifact inspection on Java 21 and Java 25, then deployed Pages. On JDK 25, the packaged consumer checks application bytecode at release 25 while the library stays at `--release 21`. CodeQL checks Java, Python, and Actions independently. [Verified CI run](https://github.com/DanieleMasone/enterprise-architecture-rules/actions/runs/47208092529) · [Verified CodeQL run](https://github.com/DanieleMasone/enterprise-architecture-rules/actions/runs/47208092347)
+Version `0.1.0` targets Java 21 and uses ArchUnit 1.5.1. [Release commit CI](https://github.com/DanieleMasone/enterprise-architecture-rules/actions/runs/47222555647) passed Maven verification and artifact inspection on Java 21 and 25, then deployed Pages. On JDK 25, the packaged consumer checks application bytecode at release 25 while the library stays at `--release 21`. [CodeQL](https://github.com/DanieleMasone/enterprise-architecture-rules/actions/runs/47222555646) checked Java, Python, and Actions independently.
 
 Presence requires an ordinary class in the explicit import. Package descriptors can still contribute real dependencies. A package selector can match the wrong existing type, and excluded classes remove evidence. These rules analyze static bytecode dependencies. They cannot infer runtime injection, reflective references by name, or message routing. See the [import and matching guidance](docs/user-guide.md#imports-and-package-selectors).
 

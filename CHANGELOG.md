@@ -1,8 +1,10 @@
 # Changelog
 
-## 0.1.0 (prepared 2026-12-03)
+<a id="010-prepared-2026-12-03"></a>
 
-Initial stable release. Maven Central publication is pending.
+## 0.1.0 (2026-12-03)
+
+First stable release, published on [Maven Central](https://central.sonatype.com/artifact/io.github.danielemasone/enterprise-architecture-rules/0.1.0). The date follows Central's publication metadata in UTC.
 
 - Provide strict package presence, forbidden package dependencies, scoped allowlists, and domain independence for ArchUnit tests.
 - Add named layer directions, module API visibility and permissions, and native cycle checks for package groups and modules.
