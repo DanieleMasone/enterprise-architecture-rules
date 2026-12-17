@@ -155,7 +155,8 @@ def assemble():
     build = re.search(r"^\x60{3}sh\s*\n.*?^\x60{3}\s*$", readme, re.M | re.S)
     require(build, "README lacks the local verification example.")
     hero = Template((SOURCE / "index.html").read_text(encoding="utf-8")).substitute(
-        install=snippets["xml"], quickstart=snippets["java"], build=markdown_to_html(build[0]),
+        version=html.escape(current), install=snippets["xml"], quickstart=snippets["java"],
+        build=markdown_to_html(build[0]),
         line=badge["LINE"], branch=badge["BRANCH"], producer_tests=tests["Producer"],
         consumer_tests=tests["Packaged consumer"]
     )

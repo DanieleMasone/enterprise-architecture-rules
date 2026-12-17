@@ -1,14 +1,29 @@
 # Release process
 
-## 1.0.0 release candidate
+<a id="100-release-candidate"></a>
 
-The POM declares `1.0.0` and names `v1.0.0` as its intended SCM tag. Publication is pending. Keep installation examples and the comparison baseline on 0.1.0 until the new Central artifacts have been independently verified.
+## 1.0.0 publication history
 
-The [Java 21 and 25 checks](https://github.com/DanieleMasone/enterprise-architecture-rules/actions/runs/50071359608) and [CodeQL](https://github.com/DanieleMasone/enterprise-architecture-rules/actions/runs/50071359512) passed on `fb2e22b` before release preparation. Require fresh results on the release pull request and merged commit. Recheck Central availability and tag absence before creating the protected tag.
+[Maven Central](https://central.sonatype.com/artifact/io.github.danielemasone/enterprise-architecture-rules/1.0.0) published `1.0.0` on December 17, 2026 UTC. Tag [v1.0.0](https://github.com/DanieleMasone/enterprise-architecture-rules/tree/v1.0.0) points to `ba80f549eca0ba0b732cbe8f4dbd347360504494`. [CI](https://github.com/DanieleMasone/enterprise-architecture-rules/actions/runs/50161815220) passed on Java 21 and 25 against 0.1.0 and deployed Pages. [CodeQL](https://github.com/DanieleMasone/enterprise-architecture-rules/actions/runs/50161815256) passed for Java, Python and Actions.
+
+The [release workflow](https://github.com/DanieleMasone/enterprise-architecture-rules/actions/runs/50163189007) verified the tag on Java 25, signed on Java 21 and inspected the bundle with SHA-256 `95416c02383b24c6b08d576206456c7729f97467d3ac9f429cf295ab6a8b1959`. Central returned `VALIDATED` before the maintainer published manually.
+
+| [Public artifact](https://repo.maven.apache.org/maven2/io/github/danielemasone/enterprise-architecture-rules/1.0.0/) | SHA-256 |
+| --- | --- |
+| Binary JAR | `b08f46eb6b12cd82c601d3b2fbc3d87519ca932bf87b8b8d96c2a1fc60e8cc3f` |
+| POM | `97c4377e3dd5f1b043078f831a36e806663723c65a4fd8df9d2a1daba2fa9bc5` |
+| Sources JAR | `37031a70648989b55a0b41561fe525c4f3aece6fafa0620d9a7e7bd91be06648` |
+| Javadoc JAR | `522081861ecb9fe6c458967bc5d5f47c335e7b4b860416ba41a552a62beb30e3` |
+
+All published checksums matched. The POM matched the tag, and the binary and sources matched the local release build byte for byte. The public key with fingerprint `0F2726405715355A824D8676AA5B95BD56E9449C` verified all four detached signatures for both 1.0.0 and 0.1.0. The hosted Temurin Javadoc and local Oracle Javadoc differed in resources and formatting. The normalized API text matched across 23 pages.
+
+A Java 21 Maven consumer resolved 1.0.0 at test scope into an empty repository. Its POM and JAR matched Central byte for byte. All 11 fixture tests and four additional policy tests passed. Separately, japicmp 0.28.0 found no source or binary incompatibilities against 0.1.0. All 18 production class files were identical, and all 11 tests compiled against 0.1.0 passed on the published 1.0.0 JAR, including the record component checks.
+
+Before release preparation, `fb2e22b` passed [Java 21 and 25 checks](https://github.com/DanieleMasone/enterprise-architecture-rules/actions/runs/50071359608) and [CodeQL](https://github.com/DanieleMasone/enterprise-architecture-rules/actions/runs/50071359512).
 
 ## 0.1.0 publication history
 
-The first stable release, `io.github.danielemasone:enterprise-architecture-rules:0.1.0`, is available on [Maven Central](https://central.sonatype.com/artifact/io.github.danielemasone/enterprise-architecture-rules/0.1.0). Tag [v0.1.0](https://github.com/DanieleMasone/enterprise-architecture-rules/tree/v0.1.0) points to `899fe9f911fe42a62f42d4f24a896f6474b890a5`.
+The first stable release, `io.github.danielemasone:enterprise-architecture-rules:0.1.0`, is available on [Maven Central](https://central.sonatype.com/artifact/io.github.danielemasone/enterprise-architecture-rules/0.1.0). Tag [v0.1.0](https://github.com/DanieleMasone/enterprise-architecture-rules/tree/v0.1.0) points to `899fe9f911fe42a62f42d4f24a896f6474b890a5`. The binary JAR still matches the previous SHA-256 pin `aa6feea4fcaedc689ef32251f543456b3bfce501eceb6c637260b7046bd3139c`.
 
 The [release workflow](https://github.com/DanieleMasone/enterprise-architecture-rules/actions/runs/47224530563) verified the tag on Java 25, built and signed the artifacts on Java 21, inspected the exact bundle, and submitted it for validation. The maintainer published the validated deployment manually.
 
@@ -65,13 +80,15 @@ Set the environment variable `GPG_SIGNING_FINGERPRINT` in **Variables** to the f
 
 ## After publication
 
-Confirm the deployment reached `PUBLISHED`. Resolve the new version from Maven Central using an empty consumer repository and run representative architecture checks. Update the installation examples, site, and security policy. Record the confirmed publication date in the changelog. Keep consumer examples on the stable version when development moves to a snapshot. Publish corrections under a new version.
+Confirm the deployment reached `PUBLISHED`. Verify Central metadata, checksums, signatures and archive contents against the release inputs. Resolve the published version in an empty consumer repository, exercise representative policies and compare it with the previous baseline before moving the pin.
+
+Update the installation examples, site and security policy to the published version. Record the Central publication date in UTC and restore an empty Unreleased section in the changelog. Advance the [compatibility baseline](#reviewing-changes) and start the next snapshot in the same change. Set the SCM tag to `HEAD` and retain the fixed build timestamp until the next release preparation. Publish corrections under a new version.
 
 ## Compatibility policy
 
 The public contract in `io.github.danielemasone.archrules` covers all public overloads on `PackageBoundaries`, `DependencyRules`, `LayerRules`, `ModuleRules`, and `CycleRules`. Each returns ArchUnit's `ArchRule`. It also covers `PackageSelector.required`, `optional`, `pattern()` and `isRequired()`, the records `LayerRules.Layer`, `LayerRules.Direction` and `ModuleRules.Module`, and `LayerRules.Mode` with `ALLOW_ONLY` and `FORBID_LIST`. Private and package-private support and the consumer fixture may change independently.
 
-Use published `0.1.0` as the required baseline through the first `1.0.0` release. Starting with 1.0.0, use semantic versioning. Incompatible source, binary or documented behavior changes require a major release. Use minor releases for compatible additions and patch releases for compatible fixes.
+The required baseline is the [published 1.0.0 binary JAR](#100-publication-history). The gate rejects a candidate with the same version as the baseline. From 1.0.0 onward, incompatible source, binary or documented behavior changes require a major release. Use minor releases for compatible additions and patch releases for compatible fixes.
 
 | Contract | What to verify |
 | --- | --- |
@@ -82,7 +99,7 @@ Use published `0.1.0` as the required baseline through the first `1.0.0` release
 
 ### Running the gate
 
-Ordinary `clean verify` runs the behavioral suite and compiles and runs the packaged consumer with the candidate at test scope. After that build, run `python3 scripts/compatibility.py --baseline 0.1.0` with the same JDK. Include the same `--dependency-cache` path if used. Pull requests and pushes to `main` require both steps on Java 21 and 25. The release workflow checks the verified tag on Java 25 before the protected job. On Java 21 the `central-release` profile runs the gate at `post-integration-test`, after the consumer and before signing and bundle assembly in `verify`.
+Ordinary `clean verify` runs the behavioral suite and compiles and runs the packaged consumer with the candidate at test scope. After that build, run `python3 scripts/compatibility.py --baseline 1.0.0` with the same JDK. Include the same `--dependency-cache` path if used. Pull requests and pushes to `main` require both steps on Java 21 and 25. The release workflow checks the verified tag on Java 25 before the protected job. On Java 21 the `central-release` profile runs the gate at `post-integration-test`, after the consumer and before signing and bundle assembly in `verify`.
 
 The script fetches the explicit baseline and [japicmp CLI](https://siom79.github.io/japicmp/CliTool.html) 0.28.0 from Maven Central over HTTPS and verifies both SHA-256 pins on every run. Maven clean removes the local copies. The script checks embedded coordinates, the staged POM and JAR, and the producer class files. It compares public types using the resolved ArchUnit and SLF4J API JARs on both sides. Inspect `target/compatibility/api.xml` for changes, including compatible additions. A tool failure or an incompatible binary or source flag fails the gate. The XML check covers generic changes that can leave the tool exit status at zero.
 
@@ -92,4 +109,4 @@ The script compiles the unchanged test sources and a small JUnit launcher once a
 
 Review the roles of `Direction(origin, target)`, `Layer(name, packages)` and `Module(name, packages, apiPackages, allowedModules)` even when erased descriptors match. Check behavior against the regression suite and User Guide. The fixture samples real call patterns and cannot prove every downstream overload, exhaustive switch or behavioral outcome. Preserve diagnostic meaning without freezing entire messages.
 
-After publishing and independently verifying 1.0.0 and each subsequent compatible release, review the new Central JAR and SHA-256. Update the pin, explicit baselines in both workflows and the release profile, regression controls and commands together in a reviewed change. Never select a release dynamically. Review both comparison classpaths before changing ArchUnit. A later intentional breaking major requires a separate approved policy change, an inventory of breaks, migration guidance and updated tests before release preparation. There is no workflow switch to waive failures.
+For each independently verified compatible release, review the Central binary JAR and SHA-256. Replace the pin, explicit baselines in both workflows and the release profile, regression controls and commands together. Keep superseded pins in the release history. Never select a release dynamically. Review both comparison classpaths before changing ArchUnit. A later intentional breaking major requires a separate approved policy change, an inventory of breaks, migration guidance and updated tests before release preparation. There is no workflow switch to waive failures.

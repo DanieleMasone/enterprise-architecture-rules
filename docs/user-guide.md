@@ -10,13 +10,13 @@ Use Enterprise Architecture Rules to check which Java packages must exist and ho
 
 ## Installation
 
-Add [Enterprise Architecture Rules 0.1.0](https://central.sonatype.com/artifact/io.github.danielemasone/enterprise-architecture-rules/0.1.0) from Maven Central to the module that runs your architecture tests.
+Add [Enterprise Architecture Rules 1.0.0](https://central.sonatype.com/artifact/io.github.danielemasone/enterprise-architecture-rules/1.0.0) from Maven Central to the module that runs your architecture tests.
 
 ```xml
 <dependency>
     <groupId>io.github.danielemasone</groupId>
     <artifactId>enterprise-architecture-rules</artifactId>
-    <version>0.1.0</version>
+    <version>1.0.0</version>
     <scope>test</scope>
 </dependency>
 ```
@@ -199,7 +199,7 @@ Rely on the kind of failure, the relevant selector or owners, and native depende
 
 ## Compatibility
 
-The library targets Java 21 and uses ArchUnit 1.5.1. [Hosted verification for 0.1.0](https://github.com/DanieleMasone/enterprise-architecture-rules/actions/runs/47222555647) passed the producer and packaged-consumer tests and artifact audits on Java 21 and 25, then deployed Pages. On JDK 25 the consumer checks application bytecode at release 25. Broader ArchUnit versions require separate verification. See the [compatibility policy](release.md#compatibility-policy) for the public API and versioning rules.
+The library targets Java 21 and uses ArchUnit 1.5.1. [Hosted verification for 1.0.0](https://github.com/DanieleMasone/enterprise-architecture-rules/actions/runs/50161815220) passed the producer and packaged-consumer tests and artifact audits on Java 21 and 25, then deployed Pages. On JDK 25 the consumer checks application bytecode at release 25. Broader ArchUnit versions require separate verification. See the [compatibility policy](release.md#compatibility-policy) for the public API and versioning rules.
 
 ## Generated documentation and resources
 
