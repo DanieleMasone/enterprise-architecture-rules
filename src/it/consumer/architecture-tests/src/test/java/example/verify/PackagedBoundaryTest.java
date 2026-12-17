@@ -73,15 +73,22 @@ class PackagedBoundaryTest {
         Path archUnit = jarLocation(ArchRule.class);
 
         String version = System.getProperty("consumer.library.version");
-        Path coordinatePath = Path.of("io/github/danielemasone/enterprise-architecture-rules", version,
-                "enterprise-architecture-rules-" + version + ".jar");
-        assertEquals(repository.resolve(coordinatePath), library, "Resolve the restored coordinates from the isolated repository");
+        String basename = "enterprise-architecture-rules-" + version;
+        Path coordinate = repository.resolve("io/github/danielemasone/enterprise-architecture-rules").resolve(version);
+        Path output = repository.getParent();
+        assertEquals(coordinate.resolve(basename + ".jar"), library, "Load the candidate from the isolated repository");
+        assertEquals(-1L, Files.mismatch(output.resolve(basename + ".jar"), library), "Wrong candidate JAR");
+        assertEquals(-1L, Files.mismatch(output.getParent().resolve("pom.xml"), coordinate.resolve(basename + ".pom")),
+                "Wrong candidate POM");
         for (Class<?> ruleFactory : List.of(DependencyRules.class, LayerRules.class, ModuleRules.class, CycleRules.class)) {
             assertEquals(library, jarLocation(ruleFactory), ruleFactory::getName);
         }
-        assertTrue(archUnit.startsWith(repository), "ArchUnit JAR must come from the isolated repository");
-        assertEquals("archunit-" + System.getProperty("consumer.archunit.version") + ".jar",
-                archUnit.getFileName().toString());
+        String archUnitVersion = System.getProperty("consumer.archunit.version");
+        Path dependency = Path.of("com/tngtech/archunit/archunit", archUnitVersion, "archunit-" + archUnitVersion + ".jar");
+        String cache = System.getProperty("maven.repo.local.tail", "");
+        assertTrue(archUnit.equals(repository.resolve(dependency))
+                || (!cache.isBlank() && archUnit.equals(Path.of(cache).resolve(dependency))),
+                "Resolve ArchUnit by its exact coordinates in the consumer repository or its read-only cache");
 
         var parser = DocumentBuilderFactory.newDefaultInstance();
         parser.setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD, "");

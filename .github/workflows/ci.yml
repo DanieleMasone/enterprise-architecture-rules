@@ -34,13 +34,13 @@ jobs:
           java-version: ${{ matrix.java }}
           overwrite-settings: false
           cache: maven
-      - run: python3 scripts/build.py verify
+      - run: python3 scripts/build.py verify --dependency-cache "$HOME/.m2/repository"
       - run: python3 scripts/audit.py artifacts
       - name: Check delivery tooling and Java examples
         if: matrix.java == '21'
         run: |
           python3 -m unittest discover -s scripts -p 'test_*.py'
-          python3 scripts/build.py examples
+          python3 scripts/build.py examples --dependency-cache "$HOME/.m2/repository"
       - name: Assemble and audit Pages
         if: matrix.java == '21'
         run: |
