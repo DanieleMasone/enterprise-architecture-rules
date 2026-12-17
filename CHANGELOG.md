@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Document the public compatibility policy, diagnostic guarantees and the merged e-commerce integration.
+- Cover application scope with broad allowlist selectors, module API visibility in partial imports and non-transitive module permissions.
+
 <a id="010-prepared-2026-12-03"></a>
 
 ## 0.1.0 (2026-12-03)

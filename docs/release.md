@@ -57,12 +57,15 @@ Confirm the deployment reached `PUBLISHED`. Resolve the new version from Maven C
 
 ## Compatibility policy
 
+The public contract in `io.github.danielemasone.archrules` covers all public overloads on `PackageBoundaries`, `DependencyRules`, `LayerRules`, `ModuleRules`, and `CycleRules`. Each returns ArchUnit's `ArchRule`. It also covers `PackageSelector.required`, `optional`, `pattern()` and `isRequired()`, the records `LayerRules.Layer`, `LayerRules.Direction` and `ModuleRules.Module`, and `LayerRules.Mode` with `ALLOW_ONLY` and `FORBID_LIST`. Private and package-private support and the consumer fixture may change independently.
+
+Starting with 1.0.0, use semantic versioning. Incompatible source, binary or documented behavior changes require a major release. Use minor releases for compatible additions and patch releases for compatible fixes. Before 1.0.0, review changes against the published `0.1.0` baseline and document any incompatibilities.
+
 | Contract | What to verify |
 | --- | --- |
-| Source | Recompile consumer examples and packaged-consumer tests against the new public API |
-| Binary | Compare the production JAR with the latest applicable public release |
-| Behavioral | Preserve selector, dependency, violation, and composition semantics covered by regression tests |
-| ArchUnit | Run consumer verification for every combination claimed in the compatibility documentation |
-| Java | Keep producer bytecode at Java 21 and run the fixture against each supported runtime and consumer bytecode target |
+| Source | Recompile unchanged examples and consumer tests. Preserve generic types, varargs, overload resolution, enum switches and record component names, types and order. |
+| Binary | Compare public classes and member descriptors, including canonical constructors and generated accessors. Run consumers compiled against the baseline with only the candidate library JAR at runtime. |
+| Behavior | Preserve immutable configuration, validation, rule outcomes, native evidence and composition as described in the [User Guide](user-guide.md#diagnosing-failures-and-limits). Test argument roles even when swapping two lists would leave the JVM descriptor unchanged. |
+| Java and ArchUnit | Keep producer bytecode at Java 21. Verify ArchUnit 1.5.1 on Java 21 and 25 with the corresponding consumer bytecode target. Verify additional combinations before claiming support. |
 
-The published `0.1.0` JAR establishes the binary baseline. For future release verification, the proposed opt-in `japicmp` comparison would pin the tool, require a previous version explicitly, and fail for unintended public API breaks. `japicmp` fits a single Java JAR because it compares classes directly. Revapi is an alternative if the project later needs its extensible analysis or filter model. Keep the fixture and package-private support outside the public contract. [japicmp](https://siom79.github.io/japicmp/), [Revapi](https://revapi.org/revapi-site/main/index.html)
+The proposed opt-in [japicmp](https://siom79.github.io/japicmp/) check would pin the tool, require an explicit released baseline and fail for unintended public API breaks. [Revapi](https://revapi.org/revapi-site/main/index.html) is an alternative if the project later needs extensible analysis or filters.

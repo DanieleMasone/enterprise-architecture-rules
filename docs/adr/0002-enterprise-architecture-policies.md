@@ -2,7 +2,7 @@
 
 ## Context
 
-The [single-rule prototype](0001-required-package-boundaries.md) reproduced the silent destination-selection failure in the React BFF Gateway and ecommerce pilots. A small local helper caught the same issue and retained native dependency behavior. At that scope, the evidence supported keeping the helper local. The maintainer has since approved a broader library under the original Enterprise Architecture Rules identity. The pilots establish a useful behavior and a design constraint for the new library. Adoption of the broader product remains an open question.
+The [single-rule prototype](0001-required-package-boundaries.md) reproduced the silent destination-selection failure in the React BFF Gateway and ecommerce pilots. A small local helper caught the same issue and retained native dependency behavior. At that scope, the evidence supported keeping the helper local. The maintainer has since approved a broader library under the original Enterprise Architecture Rules identity. The pilots establish a useful behavior and a design constraint for the new library. Adoption was an open question at the time of this decision.
 
 ## Decision
 
@@ -27,6 +27,8 @@ An exact duplicate scope in two named groups is a configuration error. Other ove
 The shared support stays package-private. The producer uses no experimental ArchUnit module APIs. Spring-specific needs can use the configured package restrictions or be composed with the consumer's existing checks, including Spring Modulith verification.
 
 ## Consequences
+
+The [e-commerce integration](../consumer-examples.md#e-commerce-adoption) later demonstrated how a consumer can add the module policy alongside existing ArchUnit rules.
 
 The reusable library adds consistent scope, presence, and permissions semantics around ArchUnit. A standalone strict endpoint check can still use the local helper. Scope validation detects missing witnesses, while consumers remain responsible for importing complete and correct bytecode. The consumer fixture verifies the JAR across Maven module classpaths. The production-readiness audit preserved the native evaluation result when a strict validation rule delegates to ArchUnit. Regressions cover native reporting at a positive limit and guard against nonpositive or malformed limits that could prevent cycle findings.
 
