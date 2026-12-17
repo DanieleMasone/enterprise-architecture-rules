@@ -37,7 +37,7 @@ To verify a source checkout, run `./mvnw -B -ntp clean verify` in this repositor
 
 An exact pattern such as `com.example.shop.api` selects just that package. `com.example.shop.api..` includes descendants. `*` matches within a single segment, `[api|web]` matches either alternative, and matching is case-sensitive. A selector with alternatives requires one match, which differs from requiring each alternative as its own selector. [ArchUnit package identifiers](https://www.archunit.org/userguide/html/000_Index.html#_package_identifiers)
 
-Factories reject null, blank, or malformed patterns, null list entries, and duplicate selectors within a role. Valid patterns that describe the wrong package can still match real classes. Validate the selector against the intended package tree. A required selector needs an explicitly imported class other than `package-info` or `module-info`. Optional selectors still apply to matching packages and dependencies. Required selectors can share a witness unless the configured policy requires exclusive layer or module ownership.
+A required selector needs an explicitly imported class other than `package-info` or `module-info`. Optional selectors still apply to matching packages and dependencies. Required selectors can share a witness unless the policy requires exclusive layer or module ownership. One match establishes presence only. Other classes may be missing, and a valid selector can match the wrong package.
 
 ## Running and composing rules
 
@@ -128,7 +128,9 @@ For migration, choose the application scope you can classify today and expand it
 
 ## Module ownership, APIs, and permissions
 
-A `ModuleRules.Module` defines ownership selectors, public API selectors within that ownership, and the names of modules it may depend on. All remaining packages in the module are internal. Same-module edges are allowed. A cross-module dependency needs permission from the origin and must target the destination's API. External edges are outside the policy. Empty API and permission lists model closed surfaces and closed outgoing access. Declaring permission to a module with an empty API is a configuration error. Module names, permission names, and repeated selectors are validated at construction.
+A `ModuleRules.Module` defines ownership selectors, public API selectors within that ownership, and the names of modules it may depend on. Same-module edges are allowed. A cross-module dependency needs direct permission from the origin and must target the destination's API. Permissions do not propagate through other modules. Both ends must be inside the application scope for this check to apply.
+
+An API selector exposes every type in each matching package. Adding a second service there makes it accessible to the same callers. Use a separate ArchUnit rule for type-specific restrictions. Other packages in the module stay internal. An empty API closes inbound access and an empty permission list closes outbound access to other modules. Granting access to a module with an empty API is a configuration error.
 
 Each required ownership selector needs a witness within the application. Required API selectors need a witness in the owning module. If every ownership selector is optional, required API selectors are checked once that module has an ordinary class in the import. The module may still have resolved targets that can be assessed for ownership and visibility. Unclassified or ambiguously owned internal packages fail. Correctly classified dependencies can be checked even when the target is only resolved and another class supplies the required API witness.
 
@@ -179,19 +181,25 @@ Both use ArchUnit's native slice graph. A configured `cycles.maxNumberToDetect` 
 
 ## Diagnosing failures and limits
 
+Constructors and factories throw `IllegalArgumentException` for invalid declarations such as null, blank or malformed selectors, null list entries and duplicate selectors within a role. Layer and module names must be nonblank and have no surrounding whitespace. `LayerRules.enforce` checks that directions name declared layers. `ModuleRules.enforce` checks that permissions name declared modules with APIs.
+
+For a configured rule, `evaluate(classes)` returns an ArchUnit result and `check(classes)` throws `AssertionError` on violations. A failed presence or ownership check can prevent the rule from checking dependencies or cycles. Correct the scope and rerun the rule.
+
 | Symptom | What to check |
 | --- | --- |
 | Missing required package | Compare the flagged selector with the compiled package name. Check the reported eligible-class count, reactor classpath, and import options. Package descriptors can contribute dependencies but never satisfy ordinary class presence. |
 | Ambiguous or unclassified package | Check the scope and all ownership selectors for an overlap or gap. Fix ownership before assessing direction or visibility. |
 | Forbidden dependency | Follow the ArchUnit dependency description and source location. Confirm that the consumer imported the intended class and that the origin was expected to access the destination. |
+| Unauthorized module access | Check whether the origin lists the target module. If it does, check whether the target package is part of that module's API. |
+| Detected cycle | Follow the dependencies between the named slices or modules. Check the native reporting limit when reviewing a partial list of cycles. |
 | Rule passes unexpectedly | Assert a known imported class in each intended package. A valid but incorrect selector can match another real package, and an excluded class can remove an edge or slice from the evidence. |
 | No annotation-based tests run | Check the `@AnalyzeClasses` scope, `@ArchTest` declaration, and the ArchUnit test engine on the consumer test classpath. |
 
-Factories reject invalid configuration such as duplicated declarations and unknown layer or module names. Static analysis covers the supplied bytecode. Runtime injection, reflective names, generated code outside the import, and message-routing topology require other checks.
+Rely on the kind of failure, the relevant selector or owners, and native dependency evidence where applicable. Exact wording, ordering and report formatting can change. Static bytecode checks cannot verify runtime injection, reflection by name, message delivery or transaction behavior.
 
 ## Compatibility
 
-The library targets Java 21 and uses ArchUnit 1.5.1. [Hosted verification for 0.1.0](https://github.com/DanieleMasone/enterprise-architecture-rules/actions/runs/47222555647) passed the producer and packaged-consumer tests and artifact audits on Java 21 and 25, then deployed Pages. On JDK 25 the consumer checks application bytecode at release 25. Broader ArchUnit versions require separate verification.
+The library targets Java 21 and uses ArchUnit 1.5.1. [Hosted verification for 0.1.0](https://github.com/DanieleMasone/enterprise-architecture-rules/actions/runs/47222555647) passed the producer and packaged-consumer tests and artifact audits on Java 21 and 25, then deployed Pages. On JDK 25 the consumer checks application bytecode at release 25. Broader ArchUnit versions require separate verification. See the [compatibility policy](release.md#compatibility-policy) for the public API and versioning rules.
 
 ## Generated documentation and resources
 

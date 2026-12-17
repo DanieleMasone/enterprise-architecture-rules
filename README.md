@@ -73,7 +73,7 @@ class ArchitectureTest {
 | Domain independence | `DependencyRules.keepDomainIndependent` | Keep infrastructure and chosen frameworks outside a hexagonal domain |
 | Cycles | `CycleRules.noPackageCycles`, `CycleRules.noModuleCycles` | Detect loops between captured package groups or explicitly named modules |
 
-Rules return `ArchRule` and work with `check`, `evaluate`, `as`, `because`, `CompositeArchRule`, and `@ArchTest`. `PackageSelector.required` and `PackageSelector.optional` set presence expectations where a policy accepts typed selectors. Read the [User Guide](docs/user-guide.md) for complete semantics and examples based on BFF, service, and modular architectures.
+Rules return `ArchRule` and work with `check`, `evaluate`, `as`, `because`, `CompositeArchRule`, and `@ArchTest`. `PackageSelector.required` and `PackageSelector.optional` set presence expectations where a policy accepts typed selectors. See the [User Guide](docs/user-guide.md) for examples and the [compatibility policy](docs/release.md#compatibility-policy) for the supported API and versioning rules.
 
 ## Compatibility and scope
 

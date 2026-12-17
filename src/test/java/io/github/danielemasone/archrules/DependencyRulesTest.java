@@ -6,6 +6,7 @@ import static io.github.danielemasone.archrules.PackageSelector.optional;
 import static io.github.danielemasone.archrules.PackageSelector.required;
 import static io.github.danielemasone.archrules.PolicyTestSupport.API;
 import static io.github.danielemasone.archrules.PolicyTestSupport.APP;
+import static io.github.danielemasone.archrules.PolicyTestSupport.CATALOG;
 import static io.github.danielemasone.archrules.PolicyTestSupport.DOMAIN;
 import static io.github.danielemasone.archrules.PolicyTestSupport.SERVICE;
 import static io.github.danielemasone.archrules.PolicyTestSupport.SHOP;
@@ -38,6 +39,14 @@ class DependencyRulesTest {
         assertTrue(nativeDependencyRule(SERVICE, "java.lang").evaluate(scope).hasViolation());
         DependencyRules.allowOnlyInternalDependencies(APP, List.of(required(SERVICE)), List.of(required(API)))
                 .check(scope);
+    }
+
+    @Test
+    void allowlistIgnoresMatchingOriginsOutsideTheApplication() {
+        var scope = importOnly(OrderService.class, CatalogApi.class, StockLedger.class);
+        assertTrue(nativeDependencyRule(SERVICE, API).evaluate(scope).hasViolation());
+        var rule = DependencyRules.allowOnlyInternalDependencies(CATALOG, List.of(required(APP)), List.of());
+        singleViolation(rule, scope, CatalogApi.class.getName(), StockLedger.class.getName(), "calls method");
     }
 
     @Test

@@ -26,6 +26,7 @@ import io.github.danielemasone.archrules.fixtures.shop.catalog.storage.StockLedg
 import io.github.danielemasone.archrules.fixtures.shop.misc.Unassigned;
 import io.github.danielemasone.archrules.fixtures.shop.ordering.domain.Order;
 import io.github.danielemasone.archrules.fixtures.shop.ordering.service.OrderService;
+import io.github.danielemasone.archrules.fixtures.shop.ordering.service.impl.OrderDelegate;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -41,6 +42,34 @@ class ModuleRulesTest {
     @Test
     void permitsAuthorizedCallsAcrossDifferentlyStructuredApisAndWithinOneModule() {
         standardModules().check(importOnly(OrderService.class, CatalogApi.class, StockLedger.class, Order.class));
+    }
+
+    @Test
+    void acceptsAnotherClassInTheExactApiPackageButNotOneInASubpackage() {
+        var client = new Module("client", List.of(required(Unassigned.class.getPackageName())),
+                List.of(), List.of("ordering"));
+        var ordering = new Module("ordering", ORDERING.packages(), List.of(required(SERVICE)), List.of());
+        var rule = ModuleRules.enforce(SHOP + ".[misc|ordering]..", List.of(client, ordering));
+
+        // The client references OrderService. Catalog is outside the selected application.
+        rule.check(importOnly(Unassigned.CallsOrdering.class, OrderService.class, CatalogApi.class));
+        var partial = importOnly(Unassigned.CallsOrdering.class, OrderService.UsesOwnPackage.class);
+        assertFalse(partial.contain(OrderService.class));
+        rule.check(partial);
+        singleViolation(rule, importOnly(Unassigned.CallsOrdering.class, OrderDelegate.class),
+                "Missing API of module 'ordering'", SERVICE);
+    }
+
+    @Test
+    void modulePermissionsAreNotTransitive() {
+        var catalog = new Module("catalog", INVENTORY.packages(), INVENTORY.apiPackages(), List.of("other"));
+        var packages = List.of(required(Unassigned.class.getPackageName()));
+        var other = new Module("other", packages, packages, List.of());
+        var rule = ModuleRules.enforce(APP, List.of(ORDERING, catalog, other));
+
+        var scope = importOnly(OrderService.class, OrderService.CallsUnassigned.class,
+                CatalogApi.class, StockLedger.class, Unassigned.class);
+        singleViolation(rule, scope, "ordering", "not allowed", "other", Unassigned.class.getName(), "calls method");
     }
 
     @Test
@@ -100,10 +129,14 @@ class ModuleRulesTest {
     }
 
     @Test
-    void allowsAnOptionalModuleToBeAbsentAndValidatesItsApiWhenPresent() {
+    void optionalModulesAlwaysEnforceVisibilityButRequireApiPresenceOnlyWhenImported() {
         var optionalModule = new Module("catalog", List.of(optional(CATALOG)), List.of(required(API)), List.of());
         var rule = ModuleRules.enforce(APP, List.of(ORDERING, optionalModule));
         rule.check(importOnly(OrderService.UsesOwnPackage.class));
+        rule.check(importOnly(OrderService.class));
+        var resolvedOnly = importOnly(OrderService.CallsInternal.class);
+        assertFalse(resolvedOnly.contain(StockLedger.class));
+        singleViolation(rule, resolvedOnly, "internal package of module 'catalog'", StockLedger.class.getName());
         singleViolation(rule, importOnly(OrderService.class, StockLedger.class), "Missing API of module 'catalog' package", API);
     }
 
