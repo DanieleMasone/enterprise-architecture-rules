@@ -93,6 +93,12 @@ The Wrapper pins Maven 3.10.2. The build verifies the assembled JAR through a tw
 
 Local verification starts with a fresh consumer repository. [Hosted CI](docs/release.md#documentation-and-reporting-build) also lets the consumer read third-party dependencies from the producer's Maven cache. Both paths check the staged POM and JAR against the current build.
 
+For the [compatibility gate](docs/release.md#compatibility-policy), keep the same JDK and run the following command after verification. It uses Python 3.11+ and curl to fetch the pinned baseline and japicmp from Maven Central. CI and release builds require this comparison and a separate run of the consumer tests compiled against the baseline.
+
+```sh
+python3 scripts/compatibility.py --baseline 0.1.0
+```
+
 After Maven verification, use Python 3.11 or later to run the delivery checks and assemble Pages. The Markdown dependency is isolated in `target/docs-venv`.
 
 ```sh

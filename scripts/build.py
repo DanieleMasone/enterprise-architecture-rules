@@ -124,6 +124,7 @@ def report_maven_failure(result, bundle):
         "compilation": rb"COMPILATION ERROR",
         "test execution": rb"There are test (?:failures|errors)|Tests run: .*?(?:Failures|Errors): [1-9]",
         "Javadoc": rb"Error while generating Javadoc",
+        "release compatibility": rb"Failed to execute goal [^\n]+ \(verify-release-compatibility\) on project ",
         "signing": rb"gpg: signing failed|GPG execution failed",
     }
     categories = [key for key, pattern in reasons.items() if re.search(pattern, output)]
@@ -187,12 +188,9 @@ def verify_maven(bundle, dependency_cache=None):
         sys.exit("The Central plugin did not produce the expected offline bundle.")
 
 
-def compile_examples(dependency_cache=None):
-    documents = [ROOT / "README.md", *sorted((ROOT / "docs").rglob("*.md"))]
+def fixture_dependencies(model, dependency_cache, *, runtime=False):
+    """Use only the fixture's selected artifacts, never a repository-wide classpath."""
     repository = ROOT / "target/consumer-repository"
-    classpath = [ROOT / "target" / f"{ARTIFACT}-{version()}.jar"]
-    model = read_pom((ROOT / "pom.xml").read_bytes())
-    java_release = pom_value(model, "properties/maven.compiler.release")
     archunit = pom_value(model, "properties/archunit.version")
     junit = pom_value(model, "properties/junit-jupiter.version")
     dependencies = {
@@ -203,13 +201,33 @@ def compile_examples(dependency_cache=None):
         "org/apiguardian/apiguardian-api": "1.1.2",
         "org/opentest4j/opentest4j": "1.3.0",
     }
+    if runtime:
+        dependencies.update({
+            "com/tngtech/archunit/archunit-junit6-engine": archunit,
+            "com/tngtech/archunit/archunit-junit6-engine-api": archunit,
+            "org/junit/jupiter/junit-jupiter-engine": junit,
+            "org/junit/platform/junit-platform-engine": junit,
+            "org/junit/platform/junit-platform-launcher": junit,
+            "org/slf4j/slf4j-api": "2.0.19",
+        })
+    jars = {}
     for coordinate, dependency_version in dependencies.items():
         artifact = coordinate.rsplit("/", 1)[-1]
         relative = Path(coordinate) / dependency_version / f"{artifact}-{dependency_version}.jar"
         path = repository / relative
         if dependency_cache and not path.is_file():
             path = dependency_cache / relative
-        classpath.append(path)
+        if not path.is_file():
+            raise AuditError(f"Missing packaged consumer dependency {artifact}. Verify with the same cache first.")
+        jars[artifact] = path
+    return jars
+
+
+def compile_examples(dependency_cache=None):
+    documents = [ROOT / "README.md", *sorted((ROOT / "docs").rglob("*.md"))]
+    model = read_pom((ROOT / "pom.xml").read_bytes())
+    java_release = pom_value(model, "properties/maven.compiler.release")
+    classpath = [ROOT / "target" / f"{ARTIFACT}-{version()}.jar", *fixture_dependencies(model, dependency_cache).values()]
     if not all(path.is_file() for path in classpath):
         sys.exit("Run Maven verification to assemble the library and resolve the packaged-consumer dependencies.")
     java_home = os.environ.get("JAVA_HOME")

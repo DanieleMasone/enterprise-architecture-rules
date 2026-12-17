@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Compare the public API with published 0.1.0 and run unchanged consumer bytecode against the candidate in CI and before release signing.
 - Reuse Maven dependencies in hosted consumer verification, check the exact staged POM and JAR in the fixture, and distinguish child resolution failures in sanitized CI summaries.
 - Document the public compatibility policy, diagnostic guarantees and the merged e-commerce integration.
 - Cover application scope with broad allowlist selectors, module API visibility in partial imports and non-transitive module permissions.

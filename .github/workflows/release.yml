@@ -46,6 +46,7 @@ jobs:
           overwrite-settings: false
       - run: python3 scripts/build.py verify
       - run: python3 scripts/audit.py artifacts
+      - run: python3 scripts/compatibility.py --baseline 0.1.0
 
   submit:
     needs: verify-tag
