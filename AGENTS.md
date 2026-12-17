@@ -9,6 +9,7 @@ Return `ArchRule` from policy factories and use supported ArchUnit APIs. Keep co
 ## Build and dependencies
 
 - Use `./mvnw -B -ntp clean verify` on JDK 21. Keep the producer at `--release 21` when testing on an approved JDK 25. Claim only the combinations actually verified.
+- Run `python3 scripts/compatibility.py --baseline 0.1.0` after verification with the same JDK and optional dependency cache. Follow the [compatibility policy](docs/release.md#compatibility-policy) for baseline changes and record argument review. Keep the binary consumer isolated from Surefire counts and enforce the gate before signing.
 - Keep ArchUnit core as the sole direct production dependency and JUnit and test engines at test scope. Keep application frameworks, runtime infrastructure, custom bytecode and graph engines, and logging implementations outside the library.
 - Review dependencies and tooling manually. Exclude update bots, recurring checks, and automated dependency PRs.
 - Keep generated files, reports, and fixture builds under `target/`. Preserve ignore exceptions for Java packages named `target`. Keep IDE and AI-tool state local.
