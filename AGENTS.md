@@ -8,6 +8,7 @@ Return `ArchRule` from policy factories and use supported ArchUnit APIs. Keep co
 
 ## Build and dependencies
 
+- The POM prepares 1.0.0 with SCM tag `v1.0.0`. Keep installation examples and the compatibility gate on 0.1.0 until independent verification of the published 1.0.0 artifacts.
 - Use `./mvnw -B -ntp clean verify` on JDK 21. Keep the producer at `--release 21` when testing on an approved JDK 25. Claim only the combinations actually verified.
 - Run `python3 scripts/compatibility.py --baseline 0.1.0` after verification with the same JDK and optional dependency cache. Follow the [compatibility policy](docs/release.md#compatibility-policy) for baseline changes and record argument review. Keep the binary consumer isolated from Surefire counts and enforce the gate before signing.
 - Keep ArchUnit core as the sole direct production dependency and JUnit and test engines at test scope. Keep application frameworks, runtime infrastructure, custom bytecode and graph engines, and logging implementations outside the library.
