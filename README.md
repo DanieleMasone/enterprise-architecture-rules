@@ -91,6 +91,8 @@ Run the Maven Wrapper on JDK 21.
 
 The Wrapper pins Maven 3.10.2. The build verifies the assembled JAR through a two-module Maven consumer and creates sources and public Javadoc JARs. JaCoCo reports are written under `target/site/jacoco/`. Use `python3 scripts/build.py verify` with Python 3.9 or later for a redacted Maven summary that also checks producer and packaged-consumer test reports.
 
+Local verification starts with a fresh consumer repository. [Hosted CI](docs/release.md#documentation-and-reporting-build) also lets the consumer read third-party dependencies from the producer's Maven cache. Both paths check the staged POM and JAR against the current build.
+
 After Maven verification, use Python 3.11 or later to run the delivery checks and assemble Pages. The Markdown dependency is isolated in `target/docs-venv`.
 
 ```sh

@@ -123,14 +123,64 @@ class BuildTest(unittest.TestCase):
     def failure_message(self, output, *, returncode=1, bundle=False):
         summary = io.StringIO()
         with (
-            patch.object(build.subprocess, "run", return_value=Mock(returncode=returncode, stdout=output)),
+            patch.object(build.subprocess, "run", return_value=Mock(returncode=returncode, stdout=output)) as run,
             patch.object(build, "version", return_value="0.1.0"),
             redirect_stderr(summary),
             self.assertRaises(SystemExit) as failure,
         ):
             build.verify_maven(bundle=bundle)
         self.assertEqual(failure.exception.code, returncode)
+        run.assert_called_once()
         return summary.getvalue()
+
+    def test_only_unsigned_verification_opts_into_the_consumer_cache(self):
+        cache = Path.cwd() / "synthetic cache"
+        with (
+            patch.dict(os.environ, {"MAVEN_ARGS": "-o"}),
+            patch.object(build.subprocess, "run", return_value=Mock(returncode=0)) as run,
+            patch.object(build, "verify_reports") as reports,
+        ):
+            build.verify_maven(False, cache)
+            self.assertEqual(run.call_args.args[0], [
+                "./mvnw", "-B", "-ntp", f"-Dconsumer.repository.tail={cache}", "clean", "verify",
+            ])
+            self.assertEqual(run.call_args.kwargs["env"]["MAVEN_ARGS"], "-o -e")
+            self.assertEqual(run.call_args.kwargs["stdout"], build.subprocess.PIPE)
+            self.assertEqual(run.call_args.kwargs["stderr"], build.subprocess.STDOUT)
+            reports.assert_called_once()
+            build.verify_maven(False)
+            self.assertEqual(run.call_args.args[0], ["./mvnw", "-B", "-ntp", "clean", "verify"])
+            self.assertEqual(run.call_args.kwargs["env"]["MAVEN_ARGS"], "-o")
+
+    def test_child_plugin_resolution_without_a_goal_does_not_blame_exec_or_infer_transport(self):
+        error = (
+            b"[ERROR] Plugin org.apache.maven.plugins:maven-resources-plugin:3.5.0 or one of its dependencies "
+            b"could not be resolved:\n"
+            b"[ERROR] Failed to execute goal org.codehaus.mojo:exec-maven-plugin:3.8.0:exec "
+            b"(verify-packaged-consumer) on project enterprise-architecture-rules: child process failed\n"
+        )
+        message = self.failure_message(error)
+        for field in ("Packaged consumer", "Plugin resolution failure", "maven-resources-plugin:3.5.0"):
+            self.assertIn(field, message)
+        for absent in ("exec-maven-plugin", "HTTP", "timeout", "transfer failure"):
+            self.assertNotIn(absent, message)
+
+    def test_only_reports_recognized_resolver_causes_and_public_coordinates(self):
+        error = (
+            b"[ERROR] Failed to execute goal on project architecture-tests: Could not resolve dependencies\n"
+            b"[ERROR] Could not transfer artifact com.tngtech.archunit:archunit-junit6-engine-api:jar:1.5.1\n"
+        )
+        for cause, expected in (
+            (b"ArtifactTransferException: HTTP/1.1 503", "HTTP 503"),
+            (b"ConnectTimeoutException", "Network timeout"),
+            (b"ArtifactNotFoundException", "Artifact not found"),
+            (b"ChecksumFailureException", "artifact checksum"),
+        ):
+            with self.subTest(expected=expected):
+                message = self.failure_message(error + b"Caused by: " + cause + b": synthetic-private-data")
+                self.assertIn(expected, message)
+                self.assertIn("com.tngtech.archunit:archunit-junit6-engine-api:1.5.1", message)
+                self.assertNotIn("synthetic-private-data", message)
 
     def test_classifies_wrapper_network_failure_and_preserves_exit_code(self):
         synthetic = b"https://" + b"synthetic." + b"internal/dist.zip"
@@ -206,12 +256,24 @@ class BuildTest(unittest.TestCase):
             consumer.mkdir()
             suite = producer / "TEST-producer.xml"
             suite.write_text('<testsuite name="SyntheticProducer" tests="7"/>')
-            for name in build.ANNOTATION_SUITES:
-                (consumer / f"TEST-{name}.xml").write_text(f'<testsuite name="{name}" tests="3"/>')
+            boundary = "example.verify.PackagedBoundaryTest"
+            for name in build.CONSUMER_SUITES:
+                case = build.CANDIDATE_TEST if name == boundary else "syntheticTest"
+                (consumer / f"TEST-{name}.xml").write_text(
+                    f'<testsuite name="{name}" tests="1"><testcase name="{case}"/></testsuite>')
             with patch.object(build, "REPORTS", (("Producer", producer), ("Packaged consumer", consumer))):
-                self.assertEqual(build.verified_test_counts(), {"Producer": 7, "Packaged consumer": 6})
-                suite.write_text('<testsuite name="SyntheticProducer" tests="7" skipped="1"/>')
-                with self.assertRaisesRegex(audit.AuditError, "reports are missing or contain failures, errors, or skips"):
+                self.assertEqual(build.verified_test_counts(), {"Producer": 7, "Packaged consumer": 4})
+                for key in ("failures", "errors", "skipped"):
+                    suite.write_text(f'<testsuite name="SyntheticProducer" tests="7" {key}="1"/>')
+                    with self.assertRaisesRegex(audit.AuditError, "reports are missing"):
+                        build.verified_test_counts()
+                suite.write_text('<testsuite name="SyntheticProducer" tests="7"/>')
+                report = consumer / f"TEST-{boundary}.xml"
+                report.write_text(f'<testsuite name="{boundary}" tests="1"><testcase name="other"/></testsuite>')
+                with self.assertRaisesRegex(audit.AuditError, "identity test"):
+                    build.verified_test_counts()
+                report.unlink()
+                with self.assertRaisesRegex(audit.AuditError, "consumer suites"):
                     build.verified_test_counts()
 
 

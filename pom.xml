@@ -48,6 +48,8 @@
         <maven-compiler.version>3.16.0</maven-compiler.version>
         <maven-surefire.version>3.6.1</maven-surefire.version>
         <consumer.maven.executable>mvn</consumer.maven.executable>
+        <!-- Optional read-only Maven Resolver fallback. The candidate always goes in the fresh head. -->
+        <consumer.repository.tail/>
     </properties>
 
     <dependencies>
@@ -243,6 +245,8 @@
                                 <argument>-B</argument>
                                 <argument>-ntp</argument>
                                 <argument>-Dmaven.repo.local=${project.build.directory}/consumer-repository</argument>
+                                <argument>-Dmaven.repo.local.tail=${consumer.repository.tail}</argument>
+                                <argument>-Dmaven.repo.local.tail.ignoreAvailability=false</argument>
                                 <argument>verify</argument>
                             </arguments>
                         </configuration>

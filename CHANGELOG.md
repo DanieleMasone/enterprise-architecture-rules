@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Reuse Maven dependencies in hosted consumer verification, check the exact staged POM and JAR in the fixture, and distinguish child resolution failures in sanitized CI summaries.
 - Document the public compatibility policy, diagnostic guarantees and the merged e-commerce integration.
 - Cover application scope with broad allowlist selectors, module API visibility in partial imports and non-transitive module permissions.
 
