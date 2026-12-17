@@ -6,7 +6,7 @@ Use the public repository's private vulnerability reporting form once the featur
 
 ## Supported versions
 
-The maintainer supports [version 0.1.0 on Maven Central](https://central.sonatype.com/artifact/io.github.danielemasone/enterprise-architecture-rules/0.1.0). Include the exact dependency version or development commit when reporting an issue.
+The maintainer supports [version 0.1.0 on Maven Central](https://central.sonatype.com/artifact/io.github.danielemasone/enterprise-architecture-rules/0.1.0). Version 1.0.0 is an unpublished candidate. Include the exact dependency version or candidate commit when reporting an issue.
 
 ## Release integrity
 

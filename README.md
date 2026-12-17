@@ -10,6 +10,8 @@ Enterprise Architecture Rules provides reusable package policies for Java archit
 
 **Stable release** · [0.1.0 on Maven Central](https://central.sonatype.com/artifact/io.github.danielemasone/enterprise-architecture-rules/0.1.0) · Apache-2.0
 
+This checkout prepares **1.0.0** for release. The candidate retains the production sources of 0.1.0, which remains the installation version and compatibility baseline until publication and independent verification. See the [changelog](CHANGELOG.md).
+
 ## Live documentation
 
 - [Project overview](https://danielemasone.github.io/enterprise-architecture-rules/)

@@ -1,11 +1,16 @@
 # Changelog
 
-## Unreleased
+<a id="unreleased"></a>
 
-- Compare the public API with published 0.1.0 and run unchanged consumer bytecode against the candidate in CI and before release signing.
-- Reuse Maven dependencies in hosted consumer verification, check the exact staged POM and JAR in the fixture, and distinguish child resolution failures in sanitized CI summaries.
-- Document the public compatibility policy, diagnostic guarantees and the merged e-commerce integration.
-- Cover application scope with broad allowlist selectors, module API visibility in partial imports and non-transitive module permissions.
+## 1.0.0 (prepared, unpublished)
+
+The candidate retains the production sources and public API of [0.1.0](#010-2026-12-03). The changes since that release concern compatibility, testing and delivery.
+
+- Document the [merged e-commerce adoption](docs/consumer-examples.md#e-commerce-adoption) of 0.1.0 alongside eight native ArchUnit rules.
+- Add regression coverage for broad allowlist selectors, module API visibility in partial imports and non-transitive module permissions.
+- Define the [public compatibility policy](docs/release.md#compatibility-policy), including argument roles and diagnostic guarantees.
+- Compare public source and binary compatibility with 0.1.0 and run consumer tests compiled against that release on the candidate in CI and before signing.
+- Reuse third-party Maven dependencies in hosted CI, verify the exact staged POM and JAR, and distinguish child resolution failures in sanitized build summaries.
 
 <a id="010-prepared-2026-12-03"></a>
 

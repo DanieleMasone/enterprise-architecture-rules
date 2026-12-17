@@ -109,7 +109,7 @@
     <div>
       <h2 id="delivery">CI and release lifecycle</h2>
       <ol class="delivery-steps">
-        <li>CI verifies Java 21 and 25, audits archives, and builds the documentation once.</li>
+        <li>Version 1.0.0 is a release candidate. CI compares it with <a href="release/#compatibility-policy">the 0.1.0 baseline</a> on Java 21 and 25 and audits the assembled archives.</li>
         <li>Pages deploys after both compatibility lanes succeed. CodeQL checks Java, Python, and Actions independently.</li>
         <li>The <a href="https://github.com/DanieleMasone/enterprise-architecture-rules/actions/runs/47224530563">release workflow</a> verified the signed bundle before manual publication of 0.1.0 on Maven Central.</li>
       </ol>

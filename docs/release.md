@@ -1,5 +1,13 @@
 # Release process
 
+## 1.0.0 release candidate
+
+The POM declares `1.0.0` and names `v1.0.0` as its intended SCM tag. Publication is pending. Keep installation examples and the comparison baseline on 0.1.0 until the new Central artifacts have been independently verified.
+
+The [Java 21 and 25 checks](https://github.com/DanieleMasone/enterprise-architecture-rules/actions/runs/50071359608) and [CodeQL](https://github.com/DanieleMasone/enterprise-architecture-rules/actions/runs/50071359512) passed on `fb2e22b` before release preparation. Require fresh results on the release pull request and merged commit. Recheck Central availability and tag absence before creating the protected tag.
+
+## 0.1.0 publication history
+
 The first stable release, `io.github.danielemasone:enterprise-architecture-rules:0.1.0`, is available on [Maven Central](https://central.sonatype.com/artifact/io.github.danielemasone/enterprise-architecture-rules/0.1.0). Tag [v0.1.0](https://github.com/DanieleMasone/enterprise-architecture-rules/tree/v0.1.0) points to `899fe9f911fe42a62f42d4f24a896f6474b890a5`.
 
 The [release workflow](https://github.com/DanieleMasone/enterprise-architecture-rules/actions/runs/47224530563) verified the tag on Java 25, built and signed the artifacts on Java 21, inspected the exact bundle, and submitted it for validation. The maintainer published the validated deployment manually.
@@ -12,7 +20,7 @@ Form Schema Runtime informs the separate verification and release workflows. Ent
 
 ## Verify GitHub delivery settings
 
-1. Run the [local checks](../README.md#local-verification) and confirm that GitHub Actions permits the pinned upstream actions. Require both `Verify (Java 21)` and `Verify (Java 25)` in branch protection or the applicable ruleset. Protect release tags matching `v*` from unauthorized changes.
+1. Run the [local checks](../README.md#local-verification) and confirm that GitHub Actions permits the pinned upstream actions. Require both `Verify (Java 21)` and `Verify (Java 25)` in branch protection or the applicable ruleset. Review who can create tags matching `v*` separately from the rules protecting existing tags against updates and deletion.
 2. Use **GitHub Actions** as the Pages source and keep the `github-pages` environment restricted to `main`. After a successful deployment, check the landing page, both guide routes, Javadoc, coverage, and dynamic badge metadata. [GitHub Pages workflow configuration](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages)
 3. Use the checked-in `.github/workflows/codeql.yml` as the sole CodeQL configuration. If Default Setup is enabled, disable it so the checked-in workflow can upload results. Verify the Java, Actions, and Python analyses in **Actions → CodeQL**. [CodeQL setup guidance](https://docs.github.com/en/code-security/reference/code-scanning/troubleshoot-analysis-errors/two-codeql-workflows)
 4. Confirm private vulnerability reporting and use the protected `maven-central` environment. Restrict the environment to the `main` branch and require a reviewer. Apply prevention of self-review where your release reviewer arrangement supports it. [Environment protection rules](https://docs.github.com/en/actions/managing-workflow-runs-and-deployments/managing-deployments/managing-environments-for-deployment)
