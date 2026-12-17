@@ -27,7 +27,7 @@
   <div class="quick-start-grid">
     <div class="panel" id="installation">
       <h3>Maven dependency</h3>
-      <p>Add <a href="https://central.sonatype.com/artifact/io.github.danielemasone/enterprise-architecture-rules/0.1.0">0.1.0 from Maven Central</a> at test scope. Maven includes ArchUnit core transitively.</p>
+      <p>Add <a href="https://central.sonatype.com/artifact/io.github.danielemasone/enterprise-architecture-rules/1.0.0">1.0.0 from Maven Central</a> at test scope. Maven includes ArchUnit core transitively.</p>
       $install
       <a href="user-guide/#installation">Installation and local evaluation</a>
     </div>
@@ -82,7 +82,7 @@
 <div class="band">
   <section class="shell section" aria-labelledby="quality">
     <h2 id="quality">Testing and quality</h2>
-    <p class="section-intro">Maven verifies the library, then runs a two-module consumer against the assembled JAR. The test counts, coverage, and Javadoc reflect the source revision used to build this site.</p>
+    <p class="section-intro">Maven verifies the library, then runs a two-module consumer against the assembled JAR. The test counts, coverage and Javadoc come from the <code>$version</code> build.</p>
     <dl class="quality-grid">
       <div><dt>$producer_tests</dt><dd>Producer Java tests passed</dd></div>
       <div><dt>$consumer_tests</dt><dd>Packaged-consumer Java tests passed</dd></div>
@@ -109,9 +109,9 @@
     <div>
       <h2 id="delivery">CI and release lifecycle</h2>
       <ol class="delivery-steps">
-        <li>Version 1.0.0 is a release candidate. CI compares it with <a href="release/#compatibility-policy">the 0.1.0 baseline</a> on Java 21 and 25 and audits the assembled archives.</li>
+        <li>CI compares each candidate with <a href="release/#compatibility-policy">the published 1.0.0 baseline</a> on Java 21 and 25 and audits the assembled archives.</li>
         <li>Pages deploys after both compatibility lanes succeed. CodeQL checks Java, Python, and Actions independently.</li>
-        <li>The <a href="https://github.com/DanieleMasone/enterprise-architecture-rules/actions/runs/47224530563">release workflow</a> verified the signed bundle before manual publication of 0.1.0 on Maven Central.</li>
+        <li>The <a href="https://github.com/DanieleMasone/enterprise-architecture-rules/actions/runs/50163189007">release workflow</a> verified the signed bundle before the maintainer published <a href="release/#100-publication-history">1.0.0</a> on Maven Central.</li>
       </ol>
     </div>
     <div class="panel" id="local-verification">

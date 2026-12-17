@@ -84,8 +84,8 @@ class CompatibilityTest(unittest.TestCase):
         self.assertEqual(phases["assemble-inspectable-central-bundle"], "verify")
         execution = profile.find(".//{*}execution[{*}id='verify-release-compatibility']")
         arguments = [node.text for node in execution.findall(".//{*}argument")]
-        self.assertEqual(arguments, ["scripts/compatibility.py", "--baseline", "0.1.0"])
-        self.assertIn(arguments[-1], gate.BASELINES)
+        self.assertEqual(arguments, ["scripts/compatibility.py", "--baseline", "1.0.0"])
+        self.assertEqual(set(gate.BASELINES), {arguments[-1]})
 
     def test_release_failure_exposes_only_the_category(self):
         output = (b"[ERROR] Failed to execute goal org.codehaus.mojo:exec-maven-plugin:3.8.0:exec "

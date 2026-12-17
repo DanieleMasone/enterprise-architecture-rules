@@ -18,7 +18,7 @@ from audit import (
 from build import CONSUMER_SUITES, REPORTS, fixture_dependencies, verified_test_counts
 from release import CENTRAL_REPOSITORY
 
-BASELINES = {"0.1.0": "aa6feea4fcaedc689ef32251f543456b3bfce501eceb6c637260b7046bd3139c"}
+BASELINES = {"1.0.0": "b08f46eb6b12cd82c601d3b2fbc3d87519ca932bf87b8b8d96c2a1fc60e8cc3f"}
 JAPICMP = "0.28.0"
 TOOL_SHA256 = "4ec8f0396eaf6669bbbcb0418e17862ef29e81c0f174c5f59ecd11a887988f19"
 TARGET = ROOT / "target"

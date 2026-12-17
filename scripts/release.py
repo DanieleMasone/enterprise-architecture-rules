@@ -39,7 +39,7 @@ HTTP = urllib.request.build_opener(NoRedirect())
 
 def stable_version(value):
     require(re.fullmatch(r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)", value)
-            and len(value) <= 32, "Provide a stable release version such as 0.1.0.")
+            and len(value) <= 32, "Provide a stable release version in major.minor.patch form.")
     return value
 
 

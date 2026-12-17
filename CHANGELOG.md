@@ -1,15 +1,17 @@
 # Changelog
 
-<a id="unreleased"></a>
+## Unreleased
 
-## 1.0.0 (prepared, unpublished)
+<a id="100-prepared-unpublished"></a>
 
-The candidate retains the production sources and public API of [0.1.0](#010-2026-12-03). The changes since that release concern compatibility, testing and delivery.
+## 1.0.0 (2026-12-17)
+
+[Maven Central](https://central.sonatype.com/artifact/io.github.danielemasone/enterprise-architecture-rules/1.0.0) published 1.0.0 on December 17, 2026 UTC. [Independent verification](docs/release.md#100-publication-history) confirmed that the production sources and public API match [0.1.0](#010-2026-12-03). The changes concern compatibility, testing and delivery.
 
 - Document the [merged e-commerce adoption](docs/consumer-examples.md#e-commerce-adoption) of 0.1.0 alongside eight native ArchUnit rules.
 - Add regression coverage for broad allowlist selectors, module API visibility in partial imports and non-transitive module permissions.
 - Define the [public compatibility policy](docs/release.md#compatibility-policy), including argument roles and diagnostic guarantees.
-- Compare public source and binary compatibility with 0.1.0 and run consumer tests compiled against that release on the candidate in CI and before signing.
+- Compare public source and binary compatibility with 0.1.0 and run consumer tests compiled against that release on 1.0.0 in CI and before signing.
 - Reuse third-party Maven dependencies in hosted CI, verify the exact staged POM and JAR, and distinguish child resolution failures in sanitized build summaries.
 
 <a id="010-prepared-2026-12-03"></a>

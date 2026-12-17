@@ -36,7 +36,7 @@ jobs:
           cache: maven
       - run: python3 scripts/build.py verify --dependency-cache "$HOME/.m2/repository"
       - run: python3 scripts/audit.py artifacts
-      - run: python3 scripts/compatibility.py --baseline 0.1.0 --dependency-cache "$HOME/.m2/repository"
+      - run: python3 scripts/compatibility.py --baseline 1.0.0 --dependency-cache "$HOME/.m2/repository"
       - name: Check delivery tooling and Java examples
         if: matrix.java == '21'
         run: |

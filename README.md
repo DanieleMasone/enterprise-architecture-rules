@@ -1,16 +1,16 @@
 # Enterprise Architecture Rules
 
 [![CI](https://github.com/DanieleMasone/enterprise-architecture-rules/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/DanieleMasone/enterprise-architecture-rules/actions/workflows/ci.yml)
-[![Maven Central](https://img.shields.io/maven-central/v/io.github.danielemasone/enterprise-architecture-rules?label=Maven%20Central)](https://central.sonatype.com/artifact/io.github.danielemasone/enterprise-architecture-rules/0.1.0)
+[![Maven Central](https://img.shields.io/maven-central/v/io.github.danielemasone/enterprise-architecture-rules?label=Maven%20Central)](https://central.sonatype.com/artifact/io.github.danielemasone/enterprise-architecture-rules/1.0.0)
 [![Line coverage](https://img.shields.io/endpoint?url=https://danielemasone.github.io/enterprise-architecture-rules/badges/coverage.json)](https://danielemasone.github.io/enterprise-architecture-rules/coverage/)
 [![Pages availability](https://img.shields.io/website?url=https://danielemasone.github.io/enterprise-architecture-rules/&up_message=online&down_message=offline&label=pages)](https://danielemasone.github.io/enterprise-architecture-rules/)
 [![Apache-2.0 license](https://img.shields.io/github/license/DanieleMasone/enterprise-architecture-rules?label=license)](LICENSE)
 
 Enterprise Architecture Rules provides reusable package policies for Java architecture tests. It checks that selected packages exist in the supplied ArchUnit import and enforces how layers, modules, and domain code depend on one another. It works with layered services, clean and hexagonal architectures, modular monoliths, microservices, and legacy applications with mixed package conventions.
 
-**Stable release** · [0.1.0 on Maven Central](https://central.sonatype.com/artifact/io.github.danielemasone/enterprise-architecture-rules/0.1.0) · Apache-2.0
+**Stable release** · [1.0.0 on Maven Central](https://central.sonatype.com/artifact/io.github.danielemasone/enterprise-architecture-rules/1.0.0) · Apache-2.0
 
-This checkout prepares **1.0.0** for release. The candidate retains the production sources of 0.1.0, which remains the installation version and compatibility baseline until publication and independent verification. See the [changelog](CHANGELOG.md).
+Development continues on `1.0.1-SNAPSHOT`. CI checks changes against [the verified 1.0.0 release](docs/release.md#100-publication-history). See the [changelog](CHANGELOG.md).
 
 ## Live documentation
 
@@ -30,7 +30,7 @@ Add this dependency to the Maven module that runs your architecture tests.
 <dependency>
     <groupId>io.github.danielemasone</groupId>
     <artifactId>enterprise-architecture-rules</artifactId>
-    <version>0.1.0</version>
+    <version>1.0.0</version>
     <scope>test</scope>
 </dependency>
 ```
@@ -79,7 +79,7 @@ Rules return `ArchRule` and work with `check`, `evaluate`, `as`, `because`, `Com
 
 ## Compatibility and scope
 
-Version `0.1.0` targets Java 21 and uses ArchUnit 1.5.1. [Release commit CI](https://github.com/DanieleMasone/enterprise-architecture-rules/actions/runs/47222555647) passed Maven verification and artifact inspection on Java 21 and 25, then deployed Pages. On JDK 25, the packaged consumer checks application bytecode at release 25 while the library stays at `--release 21`. [CodeQL](https://github.com/DanieleMasone/enterprise-architecture-rules/actions/runs/47222555646) checked Java, Python, and Actions independently.
+Version `1.0.0` targets Java 21 and uses ArchUnit 1.5.1. [Release commit CI](https://github.com/DanieleMasone/enterprise-architecture-rules/actions/runs/50161815220) passed Maven verification and artifact inspection on Java 21 and 25, then deployed Pages. On JDK 25, the packaged consumer checks application bytecode at release 25 while the library stays at `--release 21`. [CodeQL](https://github.com/DanieleMasone/enterprise-architecture-rules/actions/runs/50161815256) checked Java, Python, and Actions independently.
 
 Presence requires an ordinary class in the explicit import. Package descriptors can still contribute real dependencies. A package selector can match the wrong existing type, and excluded classes remove evidence. These rules analyze static bytecode dependencies. They cannot infer runtime injection, reflective references by name, or message routing. See the [import and matching guidance](docs/user-guide.md#imports-and-package-selectors).
 
@@ -98,7 +98,7 @@ Local verification starts with a fresh consumer repository. [Hosted CI](docs/rel
 For the [compatibility gate](docs/release.md#compatibility-policy), keep the same JDK and run the following command after verification. It uses Python 3.11+ and curl to fetch the pinned baseline and japicmp from Maven Central. CI and release builds require this comparison and a separate run of the consumer tests compiled against the baseline.
 
 ```sh
-python3 scripts/compatibility.py --baseline 0.1.0
+python3 scripts/compatibility.py --baseline 1.0.0
 ```
 
 After Maven verification, use Python 3.11 or later to run the delivery checks and assemble Pages. The Markdown dependency is isolated in `target/docs-venv`.
