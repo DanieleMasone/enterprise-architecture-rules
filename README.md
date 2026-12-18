@@ -77,6 +77,10 @@ class ArchitectureTest {
 
 Rules return `ArchRule` and work with `check`, `evaluate`, `as`, `because`, `CompositeArchRule`, and `@ArchTest`. `PackageSelector.required` and `PackageSelector.optional` set presence expectations where a policy accepts typed selectors. See the [User Guide](docs/user-guide.md) for examples and the [compatibility policy](docs/release.md#compatibility-policy) for the supported API and versioning rules.
 
+## Portfolio adoption
+
+Five backend applications use the published 1.0.0 dependency at Maven test scope. Their tests cover module contracts in E-commerce, HTTP API dependencies in React BFF Gateway, layer directions in Order Events Service, internal boundaries alongside Spring Modulith in Order Platform, and package dependencies in Identity Service. See the [consumer integrations and hosted results](docs/consumer-examples.md#published-100-integrations).
+
 ## Compatibility and scope
 
 Version `1.0.0` targets Java 21 and uses ArchUnit 1.5.1. [Release commit CI](https://github.com/DanieleMasone/enterprise-architecture-rules/actions/runs/50161815220) passed Maven verification and artifact inspection on Java 21 and 25, then deployed Pages. On JDK 25, the packaged consumer checks application bytecode at release 25 while the library stays at `--release 21`. [CodeQL](https://github.com/DanieleMasone/enterprise-architecture-rules/actions/runs/50161815256) checked Java, Python, and Actions independently.

@@ -21,6 +21,7 @@ Return `ArchRule` from policy factories and use supported ArchUnit APIs. Keep co
 - Check scoped layer and module ownership explicitly. Report stale selectors, ambiguous ownership, and dependency violations with actionable messages and native dependency descriptions.
 - Use synthetic positive and negative fixtures with explicit class-import assertions. Preserve native ArchUnit controls and verify the assembled JAR by Maven coordinates across the packaged consumer reactor. Keep Jupiter, `@ArchTest`, composition, repeated evaluation, and empty and partial import coverage.
 - Review JaCoCo line and branch gaps for observable risks. Keep the English README, User Guide, and public Javadoc synchronized with behavioral changes. Preserve historical pilot evidence in the ADRs.
+- Keep merged consumer evidence in [Consumer examples](docs/consumer-examples.md#published-100-integrations). Cite the exact consumer commit, test source and hosted run. Keep consumer test counts separate from library metrics and record any consumer-specific dependency exceptions.
 
 ## Confidentiality and release
 
