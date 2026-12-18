@@ -85,21 +85,17 @@ Missing selectors are reported together with the number of eligible classes and 
 
 `DependencyRules.allowOnlyInternalDependencies` accepts an application package scope, an origin list, and an allowed destination list. Required origins and destinations must match within the scope. It allows the origin's exact package and any matching allowed destination. Other internal targets violate the rule, including targets in a sibling package of the same architectural layer. An empty destination list leaves only the same-package allowance for internal dependencies. External targets are outside this policy. A list of intentionally optional origins may select no classes when the application itself is present.
 
-The BFF allows its HTTP API to use configuration, DTOs, errors, and orchestration. It keeps both orchestration and the downstream gateway independent of the HTTP API. The following composition preserves the existing third-party allowance with a native rule. Keep the BFF's DTO record check in its existing tests. [React BFF Gateway architecture tests](https://github.com/DanieleMasone/react-bff-gateway/blob/HEAD/src/test/java/com/dani/bff/architecture/ArchitectureTest.java)
+React BFF Gateway uses the two library checks below. Its native checks separately enforce approved external and same-package API dependencies and require DTOs to be records. The library's scope excludes external edges, so a migration needs to retain those checks. [React BFF Gateway integration](consumer-examples.md#react-bff-gateway)
 
 ```java
 var bff = "com.dani.bff";
-var api = bff + ".api..";
+var api = "..api..";
 var internalApi = DependencyRules.allowOnlyInternalDependencies(bff + "..", List.of(required(api)),
-        List.of(required(api), required(bff + ".config.."), required(bff + ".dto.."),
+        List.of(required(bff + ".api.."), required(bff + ".config.."), required(bff + ".dto.."),
                 required(bff + ".error.."), required(bff + ".service..")));
 var noBackEdges = PackageBoundaries.forbidInternalDependencies(
-        List.of(bff + ".service..", bff + ".gateway.."), List.of(api));
-var apiDependencies = com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes()
-        .that().resideInAPackage(api)
-        .should().onlyDependOnClassesThat().resideInAnyPackage(bff + "..",
-                "io.swagger.v3.oas.annotations..", "java..", "org.springframework..", "reactor..");
-var bffArchitecture = CompositeArchRule.of(internalApi).and(noBackEdges).and(apiDependencies);
+        List.of("..service..", "..gateway.."), List.of(api));
+var bffArchitecture = CompositeArchRule.of(internalApi).and(noBackEdges);
 ```
 
 ## Layer directions
@@ -108,20 +104,24 @@ A `LayerRules.Layer` groups named packages. Each required selector must match in
 
 `ALLOW_ONLY` permits the listed cross-layer directions and `FORBID_LIST` forbids the listed directions. Direction means origin depends on target. Within-layer dependencies are allowed. An empty allowlist closes cross-layer access, while an empty forbid list still checks ownership. JDK and other external dependencies are ignored by this scoped policy. Use a single direction mode per rule, with no duplicate directions, self directions, or unknown layer names.
 
-For an event-driven service, separate inbound REST and messaging handlers, use cases, and outbound adapters. This illustrative package layout follows Order Events Service's REST, persistence, Kafka, and consumer responsibilities. Assign the actual project packages before enabling full ownership checks. [Order Events Service architecture](https://github.com/DanieleMasone/order-events-service#architecture)
+Model the directions your service actually uses. This smaller example illustrates the Order Events application's decision to allow application dependencies on API DTOs and persistence. Its merged test also assigns mapping, Kafka, and configuration to explicit layers. Use the complete set of owners before applying the rule to a production import. [Order Events Service integration](consumer-examples.md#order-events-service)
 
 ```java
 var root = "example.orderevents";
 var layers = LayerRules.enforce(root + "..", List.of(
-        new LayerRules.Layer("inbound", List.of(required(root + ".http.."), optional(root + ".events.inbound.."))),
-        new LayerRules.Layer("use cases", List.of(required(root + ".application.."))),
-        new LayerRules.Layer("model", List.of(required(root + ".model.."))),
-        new LayerRules.Layer("outbound", List.of(required(root + ".persistence.."), optional(root + ".events.outbound..")))),
+        new LayerRules.Layer("REST", List.of(required(root + ".api"))),
+        new LayerRules.Layer("API DTOs", List.of(required(root + ".api.dto.."))),
+        new LayerRules.Layer("application", List.of(required(root + ".application.."))),
+        new LayerRules.Layer("domain", List.of(required(root + ".domain.."))),
+        new LayerRules.Layer("persistence", List.of(required(root + ".infrastructure.persistence..")))),
         LayerRules.Mode.ALLOW_ONLY, List.of(
-                new LayerRules.Direction("inbound", "use cases"),
-                new LayerRules.Direction("use cases", "model"),
-                new LayerRules.Direction("use cases", "outbound"),
-                new LayerRules.Direction("outbound", "model")));
+                new LayerRules.Direction("REST", "API DTOs"),
+                new LayerRules.Direction("REST", "application"),
+                new LayerRules.Direction("API DTOs", "domain"),
+                new LayerRules.Direction("application", "API DTOs"),
+                new LayerRules.Direction("application", "domain"),
+                new LayerRules.Direction("application", "persistence"),
+                new LayerRules.Direction("persistence", "domain")));
 ```
 
 For migration, choose the application scope you can classify today and expand it as packages become governed. Keep technical configuration out of the selected scope or give it an explicit layer.
@@ -134,32 +134,30 @@ An API selector exposes every type in each matching package. Adding a second ser
 
 Each required ownership selector needs a witness within the application. Required API selectors need a witness in the owning module. If every ownership selector is optional, required API selectors are checked once that module has an ordinary class in the import. The module may still have resolved targets that can be assessed for ownership and visibility. Unclassified or ambiguously owned internal packages fail. Correctly classified dependencies can be checked even when the target is only resolved and another class supplies the required API witness.
 
-This ecommerce example uses illustrative package names. Ordering can reserve stock via the catalog application API and publish via the shared event port. A payment listener may consume the order event through its public event package. Ordering has no dependency on payments. Selectors can be mapped to the actual API packages without imposing one layout across modules. [Modular Monolith E-commerce architecture](https://github.com/DanieleMasone/modular-monolith-ecommerce#architecture)
+The E-commerce module rule allows orders to use the catalog application API and payment to consume order events. Ownership includes subpackages while each exported API matches one exact package. The example uses an illustrative root with the same selectors and permissions as the merged test. [E-commerce integration](consumer-examples.md#e-commerce-adoption)
 
 ```java
 var root = "example.commerce";
 var scope = root + ".[orders|catalog|payment|sharedkernel]..";
 var modules = List.of(
         new ModuleRules.Module("orders", List.of(required(root + ".orders..")),
-                List.of(required(root + ".orders.events..")), List.of("catalog", "shared kernel")),
+                List.of(required(root + ".orders.application.events")), List.of("catalog", "shared-kernel")),
         new ModuleRules.Module("catalog", List.of(required(root + ".catalog..")),
-                List.of(required(root + ".catalog.application.stock..")), List.of("shared kernel")),
-        new ModuleRules.Module("payments", List.of(required(root + ".payment..")),
-                List.of(), List.of("orders", "shared kernel")),
-        new ModuleRules.Module("shared kernel", List.of(required(root + ".sharedkernel..")),
-                List.of(required(root + ".sharedkernel.events..")), List.of()));
-var boundaries = ModuleRules.enforce(scope, modules);
-var moduleTopology = CycleRules.noModuleCycles(scope, modules);
-var modulePolicy = CompositeArchRule.of(boundaries).and(moduleTopology);
+                List.of(required(root + ".catalog.application")), List.of("shared-kernel")),
+        new ModuleRules.Module("payment", List.of(required(root + ".payment..")),
+                List.of(), List.of("orders", "shared-kernel")),
+        new ModuleRules.Module("shared-kernel", List.of(required(root + ".sharedkernel..")),
+                List.of(required(root + ".sharedkernel.domain")), List.of()));
+var modulePolicy = ModuleRules.enforce(scope, modules);
 ```
 
-Spring Modulith applications can keep `ApplicationModules.of(…).verify()` as their application-module check. For example, Order Platform explicitly exposes `api`, validates customers and pricing through synchronous APIs, and uses domain events for downstream collaboration. A package policy can add independent import-presence or domain restrictions alongside the Modulith tests. [Spring Modulith Order Platform architecture](https://github.com/DanieleMasone/spring-modulith-order-platform#architecture)
+Spring Modulith Order Platform uses `ApplicationModules.verify()` for module boundaries, cycles and named interfaces. Its library rules govern domain dependencies and application-to-infrastructure edges. The dependency exclusion belongs to that consumer's verified graph. [Spring Modulith Order Platform integration](consumer-examples.md#spring-modulith-order-platform)
 
 ## Domain independence
 
 `DependencyRules.keepDomainIndependent` checks direct edges from domain scopes. Internal forbidden selectors are scoped to the application and carry presence requirements. External forbidden patterns apply only outside the application. They never require the framework to be installed or imported. An optional internal selector is useful for an adapter that may be absent from a Maven variant. Supply at least one internal or external restriction.
 
-For a clean or hexagonal application with isolated domain models, this rule keeps use cases, persistence adapters, and selected framework packages out of the domain. Split selectors by the consumer's package structure. In Order Platform, the analogous separation lives inside each module. Identity Service intentionally uses persistence-aware domain entities with Spring Data JPA. A domain ban on JPA there would conflict with its model. Policies such as an internal API allowlist can still protect its layer boundaries. [Order Platform architecture](https://github.com/DanieleMasone/spring-modulith-order-platform#architecture), [Identity Service design](https://github.com/DanieleMasone/identity-service#architecture-overview)
+Use this rule where the domain is intended to stay independent of framework and infrastructure packages. In Order Platform, four modules require a domain and an optional wildcard covers a future pricing domain. Identity Service keeps a persistence-aware JPA domain. It uses direct package dependency bans and asserts that generated OpenAPI and MapStruct bytecode is in the import. [Order Platform integration](consumer-examples.md#spring-modulith-order-platform) · [Identity Service integration](consumer-examples.md#identity-service)
 
 ```java
 var root = "example.billing";
@@ -203,6 +201,6 @@ The library targets Java 21 and uses ArchUnit 1.5.1. [Hosted verification for 1.
 
 ## Generated documentation and resources
 
-- Use the [consumer examples](consumer-examples.md) to start with a BFF, event-driven service, or modular monolith.
+- Compare the [five published integrations](consumer-examples.md#published-100-integrations) and follow their links to the merged tests and hosted runs.
 - Read the [public Javadoc](https://danielemasone.github.io/enterprise-architecture-rules/javadoc/) for factory and configuration contracts and the [JaCoCo report](https://danielemasone.github.io/enterprise-architecture-rules/coverage/) for coverage by source file.
 - See the [product decision](adr/0002-enterprise-architecture-policies.md) for the architecture and the [release process](release.md) for delivery and bundle inspection.

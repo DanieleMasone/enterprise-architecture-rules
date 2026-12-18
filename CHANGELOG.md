@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Document the five [merged consumer integrations](docs/consumer-examples.md#published-100-integrations), their architecture policies and hosted verification.
+
 <a id="100-prepared-unpublished"></a>
 
 ## 1.0.0 (2026-12-17)
